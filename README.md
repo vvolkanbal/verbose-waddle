@@ -4,7 +4,19 @@ BIST 100 hisselerini temel verilere göre ucuzluk sırasına koyar. Ucuz bulunan
 
 > **Uyarı:** Bu araç karar desteğidir, yatırım tavsiyesi değildir. Geçmiş performans gelecek getiriyi garanti etmez. Kişisel kullanım içindir.
 
-**Sürüm 0.5.0** · Neyin eklendiği ve her yeteneğin hangi seviyede olduğu: [Geliştirme tarihçesi](CHANGELOG.md)
+**Sürüm 0.6.0** · Neyin eklendiği ve her yeteneğin hangi seviyede olduğu: [Geliştirme tarihçesi](CHANGELOG.md)
+
+## Otomatik günlük rapor
+
+Program her işlem günü sabahı kendiliğinden çalışır; hiçbir şey yapmanız gerekmez. **Günlük rapor:**
+[RAPOR.md](https://github.com/vvolkanbal/verbose-waddle/blob/otomatik-rapor/RAPOR.md)
+
+- **Ne zaman:** Salı-Cumartesi 05:50 (TR), önceki işlem gününün kapanış verisiyle; rapor genellikle 06:00 civarında hazırdır. GitHub zamanlanmış görevleri yoğun saatlerde birkaç dakika ile yarım saat gecikebilir.
+- **Ne yapar:** Veriyi günceller, ucuz hisseleri ve teknik sinyalleri tarar, üç kâğıt portföyü backtest kurallarıyla günceller ve raporu yazar.
+- **Nerede:** Depodaki `otomatik-rapor` dalı. `RAPOR.md` son günün özeti, `gecmis/` her günün raporu, `raporlar/` son 20 günün Excel dosyaları, `durum/` kâğıt portföy günlükleri (silinmemeli).
+- **Hata olursa:** GitHub, iş akışı başarısız olduğunda depo sahibine e-posta gönderir. Elle çalıştırmak için deponun **Actions** sekmesinde *Günlük tarama → Run workflow*.
+- **Gizlilik:** Depo herkese açık olduğu için raporlar da herkese açıktır.
+- **Colab ile ilişkisi:** Colab defterleri ayrı bir veri klasörü (Drive) kullanır ve isteğe bağlı inceleme içindir. Asıl kâğıt takip kaydı otomatik çalışmadır.
 
 ## Hızlı başlangıç (Google Colab)
 
@@ -162,6 +174,8 @@ pytest
 | `bist/paper.py` | Kâğıt üzerinde takip ve backtest beklentisiyle karşılaştırma |
 | `bist/robustness.py` | Sağlamlık testleri |
 | `bist/rates.py` | TCMB politika faizi tablosu ve nakit getirisi |
+| `bist/otomatik.py` | Günlük otomatik çalıştırma ve RAPOR.md |
+| `.github/workflows/gunluk.yml` | Zamanlanmış GitHub Actions iş akışı |
 | `bist/changelog.py` | Geliştirme tarihçesi ve yetenek seviyeleri (CHANGELOG.md buradan üretilir) |
 | `tools/make_notebooks.py` | Colab defterlerini üretir |
 | `tools/make_changelog.py` | CHANGELOG.md dosyasını üretir |

@@ -24,7 +24,7 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 | Backtest | 3 | Doğrulanmış | Nakit getirisi eklendi; maliyet, kilit, örneklem dışı ayrımı var. Hayatta kalma yanlılığı hâlâ var. | 0.5.0 |
 | Sağlamlık testleri | 3 | Doğrulanmış | Altı yöntem birim testli. Hayatta kalma yanlılığı düzeltmesi geçmiş endeks listesi gerektirdiği için yok. | 0.3.0 |
 | İleriye dönük takip | 2 | İşlevsel | Üç portföy yan yana; canlı piyasada henüz işlem birikmedi. | 0.4.0 |
-| Kullanım ve raporlama | 3 | Doğrulanmış | Defter uçtan uca otomatik çalıştırılarak sınandı; sürüm notları ve seçilebilir yöntemler. | 0.3.0 |
+| Kullanım ve raporlama | 3 | Doğrulanmış | Günlük çalışma tamamen otomatik; Colab defterleri isteğe bağlı inceleme için. | 0.6.0 |
 
 ### Sürümlere göre gelişim
 
@@ -36,8 +36,17 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 | 0.3.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 | 0.4.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 | 0.5.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
+| 0.6.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 
 ## Sürümler
+
+### 0.6.0 — Her gün otomatik çalışma (2026-12-05)
+**Eklenenler**
+- GitHub Actions ile her işlem günü sabahı (Salı-Cumartesi 05:50 TR) otomatik çalışma: veri güncelleme, tarama, üç kâğıt portföyün takibi ve rapor. Kullanıcının bilgisayarı veya Colab açık olmak zorunda değil.
+- Sonuçlar depodaki otomatik-rapor dalına yazılır: RAPOR.md (telefondan okunabilir günlük özet), gecmis/ (her günün raporu), raporlar/ (son 20 günün Excel dosyaları), durum/ (kâğıt portföy günlükleri).
+- Sabah çalıştığı için sinyal günü kaydı her gün 'zamanında' olur; kâğıt takibin değerlendirmesi kesintisiz birikir.
+**Yetenek seviyesi değişimi**
+- Kullanım ve raporlama: 3 (Doğrulanmış) — Günlük çalışma tamamen otomatik; Colab defterleri isteğe bağlı inceleme için.
 
 ### 0.5.0 — Boştaki nakde faiz getirisi (2026-12-05)
 **Eklenenler**

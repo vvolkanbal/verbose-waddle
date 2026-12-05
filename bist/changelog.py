@@ -156,6 +156,20 @@ RELEASES = [
             "backtest": (3, "Nakit getirisi eklendi; maliyet, kilit, örneklem dışı ayrımı var. Hayatta kalma yanlılığı hâlâ var."),
         },
     },
+    {
+        "version": "0.6.0", "date": "2026-12-05", "title": "Her gün otomatik çalışma",
+        "added": [
+            "GitHub Actions ile her işlem günü sabahı (Salı-Cumartesi 05:50 TR) otomatik çalışma: veri güncelleme, tarama, "
+            "üç kâğıt portföyün takibi ve rapor. Kullanıcının bilgisayarı veya Colab açık olmak zorunda değil.",
+            "Sonuçlar depodaki otomatik-rapor dalına yazılır: RAPOR.md (telefondan okunabilir günlük özet), "
+            "gecmis/ (her günün raporu), raporlar/ (son 20 günün Excel dosyaları), durum/ (kâğıt portföy günlükleri).",
+            "Sabah çalıştığı için sinyal günü kaydı her gün 'zamanında' olur; kâğıt takibin değerlendirmesi kesintisiz birikir.",
+        ],
+        "fixed": [],
+        "levels": {
+            "kullanim": (3, "Günlük çalışma tamamen otomatik; Colab defterleri isteğe bağlı inceleme için."),
+        },
+    },
 ]
 
 PLANNED = [

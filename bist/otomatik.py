@@ -1,0 +1,191 @@
+"""Günlük otomatik çalıştırma: veriyi günceller, taramayı ve kâğıt takibi yapar,
+okunabilir bir ``RAPOR.md`` ve Excel raporları üretir.
+
+Komut satırı:  ``python -m bist.otomatik --veri BIST_Analiz --cikti rapor``
+
+GitHub Actions iş akışı (``.github/workflows/gunluk.yml``) bunu her işlem günü
+sabahı çalıştırır; sonuçlar depodaki ``otomatik-rapor`` dalına yazılır.
+"""
+
+from __future__ import annotations
+
+import argparse
+import glob
+import os
+import shutil
+from datetime import datetime, timedelta, timezone
+
+import numpy as np
+import pandas as pd
+
+TR = timezone(timedelta(hours=3))
+
+
+def md_table(df: pd.DataFrame, digits: int = 2, max_rows: int = 50) -> str:
+    """Bağımlılıksız Markdown tablo."""
+    if df is None or len(df) == 0:
+        return "_Yok._"
+    df = df.head(max_rows)
+
+    def fmt(v):
+        if isinstance(v, (float, np.floating)):
+            if np.isnan(v):
+                return ""
+            return f"{v:,.{digits}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+        if isinstance(v, pd.Timestamp):
+            return str(v.date())
+        return str(v).replace("|", "/")
+
+    cols = list(df.columns)
+    out = ["| " + " | ".join(map(str, cols)) + " |", "|" + "---|" * len(cols)]
+    out += ["| " + " | ".join(fmt(v) for v in row) + " |" for row in df.itertuples(index=False)]
+    return "\n".join(out)
+
+
+def build_markdown(ctx, scan: dict, bt, papers: list, update_info: dict | None, repo_url: str = "") -> str:
+    from bist import changelog, paper, pipeline
+
+    now = datetime.now(TR).strftime("%Y-%m-%d %H:%M")
+    d = scan["date"].date()
+    lines = [
+        f"# BIST 100 günlük rapor — {d}",
+        "",
+        f"Oluşturulma: {now} (TR) · Program sürümü {changelog.current_version()} · "
+        "Karar desteğidir, yatırım tavsiyesi değildir.",
+        "",
+    ]
+    regime = ("**UYGUN** — XU100 200 günlük ortalamanın üstünde" if scan["regime_ok"]
+              else "**UYGUN DEĞİL** — XU100 200 günlük ortalamanın altında; yeni sinyal üretilmez")
+    lines += [f"**Piyasa rejimi:** {regime}", ""]
+
+    # kâğıt portföyler: önce ne yapılacak
+    if papers:
+        lines += ["## Bugün ne yapılmalı (kâğıt portföyler)", ""]
+        any_action = False
+        for r in papers:
+            if len(r.pending):
+                any_action = True
+                lines += [f"**{r.label} — alınacaklar** (giriş bugünün ağırlıklı ortalama fiyatından varsayılır)", "",
+                          md_table(r.pending[["kod", "sirket", "sinyal_kapanis", "tahmini_stop", "tahmini_hedef",
+                                              "onerilen_lot", "tutar_TL"]]), ""]
+        if not any_action:
+            lines += ["Yeni alım yok. Açık pozisyonlar aşağıdaki stop seviyeleriyle izlenir.", ""]
+        lines += ["### Karşılaştırma", "", md_table(paper.compare(papers)), "",
+                  "_sayılan_kapanan_: sinyal günü kaydedilmiş ve kapanmış işlem. Değerlendirme en az 20 işlemden sonra anlamlıdır.", ""]
+        for r in papers:
+            lines += [f"### {r.label}", "",
+                      f"Başlangıç {r.summary['baslangic']} · değer {r.summary['guncel_deger_TL']:,.0f} TL ".replace(",", ".")
+                      f"({r.summary['getiri_%']:+.1f}%) · XU100 {r.summary['xu100_ayni_donem_%']:+.1f}% · "
+                      f"nakit {r.summary.get('nakit_ayni_donem_%', 0):+.1f}% · durum: **{r.evaluation['status']}**", ""]
+            if len(r.open):
+                lines += ["Açık pozisyonlar (_guncel_stop_: bugün için geçerli stop):", "",
+                          md_table(r.open[["kod", "giris_tarihi", "giris", "lot", "son_kapanis", "guncel_stop", "hedef",
+                                           "kz_%", "gun", "kalan_gun"]]), ""]
+            if len(r.closed):
+                lines += ["Son kapanan işlemler:", "",
+                          md_table(r.closed.tail(10)[["kod", "giris_tarihi", "cikis_tarihi", "neden", "getiri_%", "R",
+                                                      "fazla_getiri_%", "kayit"]]), ""]
+
+    # tarama sinyalleri
+    lines += ["## Teknik al sinyalleri (temel filtreyi geçenler)", ""]
+    if not scan["regime_ok"]:
+        lines += ["Rejim filtresi nedeniyle sinyal yok.", ""]
+        if len(scan["ignoring_regime"]):
+            lines += ["Bilgi amaçlı, rejim filtresi olmasaydı:", "",
+                      md_table(scan["ignoring_regime"][["kod", "sirket", "strateji", "temel_filtre", "kapanis", "ucuzluk"]]), ""]
+    elif len(scan["buy"]) == 0:
+        lines += ["Bugün sinyal yok.", ""]
+    else:
+        lines += [md_table(scan["buy"][["kod", "sirket", "strateji", "kapanis", "stop", "hedef", "lot", "ucuzluk",
+                                         "kalite", "bt_isabet_%", "od_kar_faktoru"]]), ""]
+
+    # ucuzluk
+    t = pipeline.ranking_table(scan["ranking"])
+    n_cheap = int((t["Ucuz mu"] == "EVET").sum())
+    lines += [f"## Ucuzluk sıralaması (ilk 20; ucuz kabul edilen {n_cheap}/{len(t)})", "",
+              md_table(t.head(20)[["Kod", "Şirket", "Model grubu", "Ucuzluk skoru", "Kalite skoru", "Ucuz mu",
+                                   "F/K", "PD/DD", "FD/FAVÖK"]]), ""]
+
+    # backtest özeti
+    if bt is not None:
+        st = bt.stats_filtered
+        lines += ["## Stratejilerin geçmiş başarısı (temel filtreli)", "",
+                  md_table(st[["strateji", "donem", "islem", "isabet_%", "kar_faktoru", "ort_R", "ort_fazla_getiri_%"]]), ""]
+        ps = bt.portfolio_stats
+        lines += [f"Portföy simülasyonu (2016+): yıllık {ps.get('yillik_getiri_%', np.nan):.1f}% · XU100 "
+                  f"{ps.get('xu100_yillik_%', np.nan):.1f}% · nakit {ps.get('nakit_yillik_%', np.nan):.1f}% · "
+                  f"en büyük düşüş {ps.get('en_buyuk_dusus_%', np.nan):.1f}%", ""]
+
+    # uyarılar
+    warns = list(ctx.warnings)
+    if update_info and update_info.get("errors"):
+        warns.insert(0, "Veri alınamayan hisseler: " + ", ".join(sorted(update_info["errors"])))
+    lines += ["## Veri uyarıları", ""] + ([f"- {w}" for w in warns] if warns else ["Yok."]) + [""]
+    if repo_url:
+        lines += [f"Excel raporları: [raporlar klasörü]({repo_url}/tree/otomatik-rapor/raporlar) · "
+                  f"Geçmiş günler: [gecmis klasörü]({repo_url}/tree/otomatik-rapor/gecmis)", ""]
+    return "\n".join(lines)
+
+
+def run(data_dir: str, out_dir: str, update: bool = True, keep_days: int = 20, repo_url: str = "", log=print) -> str:
+    from bist import load_settings, paper, pipeline
+    from bist.data.update import update_all
+
+    s = load_settings(data_dir)
+    info = update_all(s, log=log) if update else None
+    ctx = pipeline.build_context(s, log=log)
+    bt = pipeline.run_backtest(ctx, log=log)
+    scan = pipeline.daily_scan(ctx, bt)
+    papers = []
+    for key in s.paper_variants:
+        try:
+            papers.append(paper.track(ctx, key))
+        except Exception as exc:  # bir portföyün hatası raporu durdurmasın
+            ctx.warnings.append(f"Kâğıt portföy '{key}' güncellenemedi: {exc}")
+    files = [pipeline.save_report(ctx, scan, bt)] + [paper.save_report(ctx, r) for r in papers]
+    pipeline.append_signal_log(ctx, scan)
+    md = build_markdown(ctx, scan, bt, papers, info, repo_url)
+
+    os.makedirs(os.path.join(out_dir, "gecmis"), exist_ok=True)
+    os.makedirs(os.path.join(out_dir, "raporlar"), exist_ok=True)
+    with open(os.path.join(out_dir, "RAPOR.md"), "w", encoding="utf-8") as fh:
+        fh.write(md)
+    with open(os.path.join(out_dir, "gecmis", f"{scan['date'].date()}.md"), "w", encoding="utf-8") as fh:
+        fh.write(md)
+    for f in files:
+        shutil.copy2(f, os.path.join(out_dir, "raporlar", os.path.basename(f)))
+    # eski Excel dosyalarını temizle (Markdown geçmişi kalır)
+    cutoff = (scan["date"] - pd.Timedelta(days=keep_days)).date()
+    for f in glob.glob(os.path.join(out_dir, "raporlar", "*.xlsx")):
+        stamp = os.path.basename(f).rsplit("_", 1)[-1].removesuffix(".xlsx")
+        try:
+            if pd.Timestamp(stamp).date() < cutoff:
+                os.remove(f)
+        except ValueError:
+            pass
+    # kalıcı durum: kâğıt portföy günlükleri ve ayarlar
+    for sub in ("gunluk", "ayarlar"):
+        src = s.path(sub)
+        if os.path.isdir(src):
+            shutil.copytree(src, os.path.join(out_dir, "durum", sub), dirs_exist_ok=True)
+    log(f"Rapor yazıldı: {os.path.join(out_dir, 'RAPOR.md')}")
+    return md
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="BIST 100 günlük otomatik tarama")
+    ap.add_argument("--veri", default="BIST_Analiz", help="veri klasörü")
+    ap.add_argument("--cikti", default="rapor", help="raporların yazılacağı klasör")
+    ap.add_argument("--guncelleme-yok", action="store_true", help="veriyi indirmeden mevcut veriyle çalış")
+    ap.add_argument("--depo-url", default="", help="rapor içindeki bağlantılar için depo adresi")
+    a = ap.parse_args(argv)
+    # önceki durum (kâğıt portföy günlükleri, ayarlar) çıktı klasöründen geri yüklenir
+    for sub in ("gunluk", "ayarlar"):
+        src = os.path.join(a.cikti, "durum", sub)
+        if os.path.isdir(src):
+            shutil.copytree(src, os.path.join(a.veri, sub), dirs_exist_ok=True)
+    run(a.veri, a.cikti, update=not a.guncelleme_yok, repo_url=a.depo_url)
+
+
+if __name__ == "__main__":
+    main()

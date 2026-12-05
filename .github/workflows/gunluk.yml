@@ -1,0 +1,82 @@
+# Her işlem günü sabahı (Salı-Cumartesi 05:50 TR; önceki günün kapanışıyla) veriyi
+# günceller, taramayı ve kâğıt portföy takibini çalıştırır. Sonuçlar "otomatik-rapor"
+# dalına yazılır: RAPOR.md (son gün), gecmis/ (her gün), raporlar/ (Excel, son 20 gün),
+# durum/ (kâğıt portföy günlükleri; silinmemeli).
+name: Günlük tarama
+
+on:
+  schedule:
+    - cron: "50 2 * * 2-6"   # UTC 02:50 = TR 05:50
+  workflow_dispatch: {}       # Actions sekmesinden elle çalıştırma
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gunluk-tarama
+  cancel-in-progress: false
+
+jobs:
+  tarama:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v4
+
+      - name: Önceki raporları ve kâğıt portföy durumunu al
+        run: |
+          if git ls-remote --exit-code --heads origin otomatik-rapor >/dev/null; then
+            git fetch --depth 1 origin otomatik-rapor
+            git worktree add rapor FETCH_HEAD
+          else
+            git worktree add --detach rapor
+            cd rapor
+            git checkout -q --orphan otomatik-rapor
+            git rm -rfq --ignore-unmatch .
+            git clean -fdq
+          fi
+
+      - name: Python kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Paketi kur
+        run: pip install .
+
+      - name: Fiyat ve mali tablo önbelleğini geri yükle
+        uses: actions/cache/restore@v4
+        with:
+          path: BIST_Analiz/veri
+          key: bist-veri-${{ github.run_id }}
+          restore-keys: bist-veri-
+
+      - name: Tarama, kâğıt takip ve rapor
+        env:
+          TZ: Europe/Istanbul
+        run: python -m bist.otomatik --veri BIST_Analiz --cikti rapor --depo-url "${{ github.server_url }}/${{ github.repository }}"
+
+      - name: Önbelleği kaydet
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: BIST_Analiz/veri
+          key: bist-veri-${{ github.run_id }}
+
+      - name: Raporları otomatik-rapor dalına yaz
+        run: |
+          cd rapor
+          git config user.name "bist-otomatik"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Günlük rapor $(date +%F)" || { echo "Değişiklik yok"; exit 0; }
+          git push origin HEAD:otomatik-rapor
+
+      - name: Excel raporlarını iş akışına ekle
+        uses: actions/upload-artifact@v4
+        with:
+          name: raporlar-${{ github.run_id }}
+          path: rapor/raporlar/
+          retention-days: 30

@@ -356,3 +356,10 @@ def test_idle_cash_earns_interest():
     assert res["equity"].iloc[-1] == pytest.approx(100_000 * 1.10)  # %20 × 0,5 = %10, 365 gün
     off = backtest.run_portfolio(empty, closes, s.with_overrides(cash_yield=False), cash_rate=rate)
     assert off["equity"].iloc[-1] == pytest.approx(100_000)
+
+
+def test_markdown_table_format():
+    from bist.otomatik import md_table
+    t = md_table(pd.DataFrame({"kod": ["A|B"], "deger": [1234.5], "bos": [np.nan]}))
+    assert t.splitlines()[2] == "| A/B | 1.234,50 |  |"
+    assert md_table(pd.DataFrame()) == "_Yok._"
