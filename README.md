@@ -25,6 +25,7 @@ BIST 100 hisselerini temel verilere göre ucuzluk sırasına koyar. Ucuz bulunan
 - **Ucuzluk sıralaması:** 100 hissenin çarpanları, ucuzluk ve kalite skorları.
 - **Backtest raporu:** Strateji başına isabet oranı, ortalama getiri, kâr faktörü, endekse göre fazla getiri. Sonuçlar örneklem içi (2016-2022) ve örneklem dışı (2023 sonrası) dönemler için ayrı verilir. Temel filtreli ve filtresiz sonuçlar karşılaştırılır.
 - **Portföy simülasyonu:** Sınırlı sermaye ve pozisyon sayısıyla sermaye eğrisi, XU100 ve USD bazında karşılaştırma.
+- **Kâğıt üzerinde takip:** Gerçek para koymadan, ilk çalıştırma gününden itibaren oluşan sinyalleri backtest kurallarının aynısıyla izler (ayrıntı aşağıda).
 - **Excel raporu ve sinyal günlüğü:** Drive'daki `raporlar/` ve `gunluk/` klasörlerine kaydedilir.
 
 ## Yöntem
@@ -73,6 +74,25 @@ Parametreler önceden sabitlenmiştir; geçmiş veriye göre ayarlanmamıştır.
 - Maliyetler: tek yönde %0,15 komisyon ve %0,10 kayma.
 - **Portföy simülasyonu:** işlem başına sermayenin %1'i riske edilir. En fazla 8 pozisyon açılır, tek hisse en fazla %20 ağırlık alır ve aynı değerleme grubundan en fazla 3 hisse tutulur. Aynı gün birden fazla sinyal varsa ucuzluk skoru yüksek olan önce alınır.
 
+### Kâğıt üzerinde takip (ileriye dönük test)
+Backtest geçmişe bakar ve aşırı uyum riski taşır. Gerçek parayla başlamadan önce yöntemin canlı piyasada da işlediğini görmek için günlük tarama defterinin 8. adımı bir kâğıt portföy tutar.
+
+- **Başlangıç:** İlk çalıştırma günü. Başlangıç tarihi ve sermaye Drive'daki `gunluk/kagit_ayar.json` dosyasına kaydedilir; sonradan form değerleri değişse de geçmiş sonuçlar değişmez. *Sıfırla* seçeneği eski takibi arşivleyip yeniden başlatır.
+- **Strateji:** Varsayılan olarak yalnız *Kırılım* (backtest'te örneklem dışı dönemde eşiği geçen tek strateji). Ayarlardaki `paper_strategies` ile değiştirilebilir.
+- **Kurallar:** Sinyaller temel filtre, piyasa rejimi, giriş, stop, iz süren stop, hedef, süre sınırı ve portföy sınırları dahil backtest ile aynı kodla simüle edilir.
+- **Günlük çıktı:** Yarın alınacak hisseler ve önerilen lot, açık pozisyonlar ve yarınki stop seviyeleri, kapanan işlemler, portföy değeri ve XU100 kıyası. Excel raporu `raporlar/kagit_takip_<tarih>.xlsx` dosyasına yazılır.
+- **Dürüstlük kaydı:** Her sinyalin ilk görüldüğü an `gunluk/kagit_gunlugu.csv` dosyasına yazılır. Defter sinyal günü çalıştırılmadıysa sinyal *sonradan* diye işaretlenir ve değerlendirmeye katılmaz.
+- **Değerlendirme:** Zamanında kaydedilen kapanmış işlemler, backtest'in örneklem dışı işlemleriyle karşılaştırılır. Aynı sayıda işlem için ortalama R'nin %5-%95 aralığı yeniden örnekleme ile hesaplanır.
+
+| Durum | Koşul (ayarlanabilir) | Anlamı |
+|---|---|---|
+| Yetersiz örnek | 20'den az kapanan işlem | Sonuç büyük ölçüde şanstır; karar verilmez |
+| Beklentinin altında | Ortalama R, beklenen aralığın altında | Gerçek parayla başlamayın; nedeni inceleyin |
+| Backtest ile uyumlu | Aralık içinde | Takibe devam |
+| Geçiş ölçütleri sağlandı | En az 30 işlem, kâr faktörü ≥ 1,2, endekse göre pozitif fazla getiri | Küçük ölçekte gerçek para düşünülebilir |
+
+Piyasa rejimi olumsuzken yeni sinyal oluşmaz; bu dönemde kâğıt portföy boş kalabilir. Kırılım stratejisi temel filtreyle backtest'te yılda 1 ile 46 arasında (2016-2026 ortalaması 25 civarı) işlem üretti. Bu nedenle 20-30 işlemlik bir örneklem genellikle bir yıl kadar, olumsuz piyasa döneminde daha uzun sürer.
+
 ### Bilinen sınırlamalar
 - **Hayatta kalma yanlılığı:** Backtest bugünkü BIST 100 listesiyle yapılır; geçmişte endeksten çıkan hisseler dahil değildir. Bu, geçmiş sonuçları olduğundan iyi gösterebilir.
 - **Enflasyon muhasebesi (TMS 29):** 2023 sonrası tablolar enflasyona göre düzeltilmiştir. Yüksek enflasyon döneminde TTM toplamları ve yıllık kıyaslar tam tutarlı değildir.
@@ -118,4 +138,6 @@ pytest
 | `bist/strategies.py` | Al sinyali stratejileri ve piyasa rejimi |
 | `bist/backtest.py` | İşlem simülasyonu, istatistikler, portföy |
 | `bist/pipeline.py` | Uçtan uca akış, tarama, Excel raporu |
+| `bist/paper.py` | Kâğıt üzerinde takip ve backtest beklentisiyle karşılaştırma |
+| `tools/make_notebooks.py` | Colab defterlerini üretir |
 | `bist/config.py` | Tüm ayarlar ve varsayılanlar |

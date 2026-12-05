@@ -213,3 +213,40 @@ def test_excess_return_vs_index():
     backtest.add_benchmark(df, bench)
     assert df["xu100_ret"].iloc[0] == pytest.approx(0.05)
     assert df["excess"].iloc[0] == pytest.approx(0.05)
+
+
+# ------------------------------------------------------------------ kâğıt takip
+def test_paper_log_marks_late_signals(tmp_path):
+    from bist import paper
+    s = Settings(data_dir=str(tmp_path))
+    idx = pd.bdate_range("2026-01-01", periods=5)
+    t = pd.DataFrame({"signal_date": [idx[1], idx[4]], "code": ["A", "B"], "strategy": "kirilim",
+                      "signal_close": [10.0, 20.0], "value_score": [70.0, 80.0]})
+    log = paper.update_log(s, t, last_date=idx[4], now="x")
+    assert list(log["kayit"]) == ["sonradan", "zamanında"]
+    # ikinci çalıştırma eski kaydı değiştirmez
+    log2 = paper.update_log(s, t, last_date=idx[4] + pd.Timedelta(days=3), now="y")
+    assert len(log2) == 2 and list(log2["ilk_gorulme"]) == ["x", "x"]
+
+
+def test_paper_state_is_sticky_and_reset_archives(tmp_path):
+    from bist import paper
+    s = Settings(data_dir=str(tmp_path))
+    a = paper.init_state(s, pd.Timestamp("2026-01-05"), 50_000)
+    b = paper.init_state(s, pd.Timestamp("2026-03-01"), 99_000)  # form değişse de kayıt korunur
+    assert b["baslangic"] == a["baslangic"] == "2026-01-05" and b["sermaye"] == 50_000
+    c = paper.init_state(s, pd.Timestamp("2026-03-01"), 99_000, reset=True)
+    assert c["baslangic"] == "2026-03-01"
+    assert any("arsiv" in p.name for p in (tmp_path / "gunluk").iterdir())
+
+
+def test_paper_verdict_thresholds():
+    from bist import paper
+    s = Settings()
+    base = pd.Series(np.r_[np.full(50, 2.0), np.full(50, -1.0)])  # ort. R 0.5
+    lo, hi = paper.expected_range(base, 30)
+    assert lo < 0.5 < hi
+    assert paper.verdict(5, 1.0, (lo, hi), 3, 1, s)[0] == "YETERSİZ ÖRNEK"
+    assert paper.verdict(25, lo - 0.5, (lo, hi), 0.5, -1, s)[0] == "BEKLENTİNİN ALTINDA"
+    assert paper.verdict(25, 0.5, (lo, hi), 1.5, 1, s)[0] == "BACKTEST İLE UYUMLU"
+    assert paper.verdict(35, 0.5, (lo, hi), 1.5, 1, s)[0] == "GEÇİŞ ÖLÇÜTLERİ SAĞLANDI"

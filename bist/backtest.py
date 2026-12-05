@@ -88,6 +88,7 @@ def simulate_trade(d: pd.DataFrame, i: int, s: Settings, arrays: dict | None = N
         rec.update(status="kapali", exit_date=idx[exit_i], exit_px=exit_px, reason=reason,
                    days=exit_i - e + 1, mark_px=exit_px)
         net_exit = exit_px * (1 - s.slippage) * (1 - s.commission)
+    rec["stop_now"] = stop  # açık işlemde bir sonraki gün için geçerli stop seviyesi
     rec["ret"] = net_exit / (entry * (1 + s.commission)) - 1
     rec["r_multiple"] = (rec["mark_px"] - entry) / (entry - stop0)
     return rec
@@ -141,7 +142,7 @@ def run_trades(ind: dict[str, pd.DataFrame], sigs: dict[str, pd.DataFrame], s: S
                 rows.append(rec)
     cols = ["code", "strategy", "status", "signal_date", "entry_date", "entry", "stop0", "target",
             "exit_date", "exit_px", "reason", "days", "mark_px", "ret", "r_multiple",
-            "xu100_ret", "excess"]
+            "xu100_ret", "excess", "stop_now"]
     df = pd.DataFrame(rows)
     for c in cols:
         if c not in df:
