@@ -150,7 +150,7 @@ else:
 display(Markdown("### Kapanan işlemler"))
 print("Henüz kapanan işlem yok.") if kagit.closed.empty else display(kagit.closed.round(2))
 ev = kagit.evaluation
-display(Markdown(f"### Değerlendirme: **{ev['status']}**\n\n{ev['text']}\n\n"
+display(Markdown(f"### Değerlendirme: **{ev['status']}**\\n\\n{ev['text']}\\n\\n"
                  f"Kıyas tabanı: backtest {ev['base_label']}, {ev['base_trades']} işlem. "
                  "Yalnız sinyal günü kaydedilen (*zamanında*) işlemler sayılır."))
 display(ev["table"].round(2))

@@ -250,3 +250,12 @@ def test_paper_verdict_thresholds():
     assert paper.verdict(25, lo - 0.5, (lo, hi), 0.5, -1, s)[0] == "BEKLENTİNİN ALTINDA"
     assert paper.verdict(25, 0.5, (lo, hi), 1.5, 1, s)[0] == "BACKTEST İLE UYUMLU"
     assert paper.verdict(35, 0.5, (lo, hi), 1.5, 1, s)[0] == "GEÇİŞ ÖLÇÜTLERİ SAĞLANDI"
+
+
+def test_notebook_cells_compile():
+    import json
+    import pathlib
+    for p in pathlib.Path(__file__).parents[1].joinpath("notebooks").glob("*.ipynb"):
+        for c in json.loads(p.read_text(encoding="utf-8"))["cells"]:
+            if c["cell_type"] == "code":
+                compile("".join(c["source"]), f"{p.name}", "exec")
