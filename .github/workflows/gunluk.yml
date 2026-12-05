@@ -8,6 +8,9 @@ on:
   schedule:
     - cron: "50 2 * * 2-6"   # UTC 02:50 = TR 05:50
   workflow_dispatch: {}       # Actions sekmesinden elle çalıştırma
+  push:                       # iş akışı dosyası değişince bir kez sınama çalıştırması
+    paths:
+      - .github/workflows/gunluk.yml
 
 permissions:
   contents: write
