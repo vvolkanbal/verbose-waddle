@@ -1,0 +1,121 @@
+# BIST 100 Temel + Teknik Analiz Tarayıcısı
+
+BIST 100 hisselerini temel verilere göre ucuzluk sırasına koyar. Ucuz bulunanlarda kurallı teknik al sinyali arar ve her stratejinin geçmiş başarısını maliyetler dahil backtest ile ölçer. Google Colab'da çalışır; kurulum gerektirmez.
+
+> **Uyarı:** Bu araç karar desteğidir, yatırım tavsiyesi değildir. Geçmiş performans gelecek getiriyi garanti etmez. Kişisel kullanım içindir.
+
+## Hızlı başlangıç (Google Colab)
+
+| Defter | Ne zaman | Aç |
+|---|---|---|
+| Günlük tarama | Her işlem günü akşamı | [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/vvolkanbal/verbose-waddle/blob/ccr-9f8e3eb9-tu6tz4/notebooks/01_gunluk_tarama.ipynb) |
+| Backtest | Strateji ve parametre denemek için | [![Colab'da aç](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/vvolkanbal/verbose-waddle/blob/ccr-9f8e3eb9-tu6tz4/notebooks/02_backtest.ipynb) |
+
+1. Yukarıdaki bağlantıdan defteri açın ve Google hesabınızla giriş yapın.
+2. Menüden **Çalışma zamanı → Tümünü çalıştır**'ı seçin.
+3. Google Drive erişimi istendiğinde izin verin. Veriler ve raporlar Drive'daki `BIST_Analiz` klasöründe saklanır.
+
+İlk çalıştırma 100 hissenin 2014'ten bugüne verisini indirir (yaklaşık 15-20 dakika). Sonraki çalıştırmalar yalnız yeni günleri ve yeni bilançoları indirir (birkaç dakika).
+
+**Başka bir bilgisayarda:** Hiçbir şey kurmanız gerekmez. Aynı Google hesabıyla bağlantıyı açıp çalıştırmanız yeterlidir; veriler Drive'da olduğu için kaldığınız yerden devam eder. Farklı bir Google hesabında çalıştırırsanız ilk çalıştırma veriyi yeniden indirir.
+
+## Ne üretir
+
+- **Al sinyalleri:** Son işlem günü, temel filtreyi geçen hisselerde oluşan teknik sinyaller. Her sinyal için önerilen stop, hedef ve lot ile stratejinin geçmiş istatistikleri gösterilir.
+- **Ucuzluk sıralaması:** 100 hissenin çarpanları, ucuzluk ve kalite skorları.
+- **Backtest raporu:** Strateji başına isabet oranı, ortalama getiri, kâr faktörü, endekse göre fazla getiri. Sonuçlar örneklem içi (2016-2022) ve örneklem dışı (2023 sonrası) dönemler için ayrı verilir. Temel filtreli ve filtresiz sonuçlar karşılaştırılır.
+- **Portföy simülasyonu:** Sınırlı sermaye ve pozisyon sayısıyla sermaye eğrisi, XU100 ve USD bazında karşılaştırma.
+- **Excel raporu ve sinyal günlüğü:** Drive'daki `raporlar/` ve `gunluk/` klasörlerine kaydedilir.
+
+## Yöntem
+
+### Veri
+| Veri | Kaynak |
+|---|---|
+| BIST 100 bileşenleri; banka, sigorta, holding, GYO endeks üyelikleri | Borsa İstanbul bileşen dosyası |
+| Günlük düzeltilmiş fiyat, ağırlıklı ortalama fiyat, hacim, piyasa değeri, USD/TRY, XU100 | İş Yatırım |
+| Çeyreklik bilanço, gelir tablosu, nakit akışı | İş Yatırım |
+| Sektör adları | İş Yatırım |
+
+İş Yatırım uç noktaları resmî bir API değildir; yapı değişirse `bist/data/isyatirim.py` güncellenmelidir.
+
+### Temel analiz
+- Gelir tablosu kalemleri son on iki aylık (TTM) toplama çevrilir.
+- Çarpanlar: F/K, PD/DD, FD/FAVÖK, FD/Satış. Hisseler üç değerleme grubunda kendi içinde kıyaslanır:
+  - **Sanayi:** dört çarpanın tamamı.
+  - **Finans** (banka ve sigorta): F/K ve PD/DD.
+  - **Holding ve GYO:** PD/DD ve F/K.
+- **Ucuzluk skoru (0-100):** grup içi göreli ucuzluk (%60) ile hissenin kendi son 3 yıllık PD/DD geçmişine göre konumu (%40).
+- **Kalite skoru (0-100):** kârlılık, aktif kârlılığında iyileşme, faaliyet nakit akışı, borçluluk, cari oran, brüt marj ve aktif devir hızı. Bankalarda kâr, ÖzK kârlılığı ve USD bazında özsermaye/kâr büyümesi kullanılır.
+- **Ucuz hisse:** ucuzluk ≥ 60, kalite ≥ 50 ve son on iki ay kârı pozitif. Eşikler ayarlanabilir.
+- **Geleceğe bakmama:** Kaynakta bilanço açıklanma tarihi yoktur. Bir dönemin tablosu, dönem sonundan itibaren tedbirli bir gecikme geçmeden kullanılmaz: 3 ve 9 aylık dönemler için 60 gün, 6 aylık için 75 gün, yıllık için 130 gün.
+
+### Teknik stratejiler
+Parametreler önceden sabitlenmiştir; geçmiş veriye göre ayarlanmamıştır.
+
+| Strateji | Kural |
+|---|---|
+| Trend dönüşü | EMA20, EMA50'yi yukarı keser; kapanış EMA20 üstünde; hacim 20 günlük ortalamanın üstünde |
+| Kırılım | Kapanış önceki 55 günün zirvesini ilk kez aşar; hacim ortalamanın 1,5 katı; ADX ≥ 20 |
+| Trendde geri çekilme | Fiyat ve SMA50, SMA200 üstünde; RSI(14) 40'ın altından yukarı döner |
+
+**Piyasa rejimi filtresi:** XU100 200 günlük ortalamasının altındayken yeni sinyal üretilmez. Ayarlardan kapatılabilir.
+
+### İşlem ve backtest kuralları
+- Sinyal gün kapanışında oluşur. Giriş, ertesi günün ağırlıklı ortalama fiyatından (AOF) yapılır; kaynakta açılış fiyatı olmadığı için AOF gerçekçi bir dolum fiyatı olarak kullanılır.
+- Çıkış kuralları:
+  - **Başlangıç stopu:** giriş − 2 × ATR(14).
+  - **İz süren stop:** en yüksek kapanış − 3 × ATR.
+  - **Hedef:** giriş + 4 × ATR.
+  - **Süre sınırı:** 40 işlem günü.
+- Aynı gün hem stop hem hedef görülürse stop varsayılır. Boşluklu düşüşte çıkış AOF'tan yapılır.
+- Tavan kilitli günde alım, taban kilitli günde satım yapılmaz.
+- Maliyetler: tek yönde %0,15 komisyon ve %0,10 kayma.
+- **Portföy simülasyonu:** işlem başına sermayenin %1'i riske edilir. En fazla 8 pozisyon açılır, tek hisse en fazla %20 ağırlık alır ve aynı değerleme grubundan en fazla 3 hisse tutulur. Aynı gün birden fazla sinyal varsa ucuzluk skoru yüksek olan önce alınır.
+
+### Bilinen sınırlamalar
+- **Hayatta kalma yanlılığı:** Backtest bugünkü BIST 100 listesiyle yapılır; geçmişte endeksten çıkan hisseler dahil değildir. Bu, geçmiş sonuçları olduğundan iyi gösterebilir.
+- **Enflasyon muhasebesi (TMS 29):** 2023 sonrası tablolar enflasyona göre düzeltilmiştir. Yüksek enflasyon döneminde TTM toplamları ve yıllık kıyaslar tam tutarlı değildir.
+- **Nominal getiri yanıltıcıdır:** TL bazında getiri enflasyon nedeniyle şişkin görünür. Değerlendirmede *endekse göre fazla getiri* ve *USD bazında* sonuçlar esas alınmalıdır.
+- **Nakit getirisi yok:** Portföy simülasyonunda boşta bekleyen nakit faiz kazanmaz. Gerçekte para piyasası getirisi elde edilebileceği için portföy sonucu olduğundan kötü görünür.
+- **Kapsam:** Temettü verimi ve holdinglerin net aktif değeri hesaplanmaz. Haber, yönetim kalitesi ve bilanço dipnotları değerlendirilmez.
+
+## Yerel bilgisayarda çalıştırma (isteğe bağlı)
+
+Python 3.10 veya üstü gerekir.
+
+```bash
+pip install "git+https://github.com/vvolkanbal/verbose-waddle.git@ccr-9f8e3eb9-tu6tz4"
+```
+
+```python
+from bist import load_settings, pipeline
+from bist.data.update import update_all
+
+ayar = load_settings("BIST_Analiz")  # verinin saklanacağı klasör
+update_all(ayar)
+ctx = pipeline.build_context(ayar)
+bt = pipeline.run_backtest(ctx)
+tarama = pipeline.daily_scan(ctx, bt)
+print(tarama["buy"])
+print(pipeline.save_report(ctx, tarama, bt))
+```
+
+Defterler Jupyter'da da açılabilir. Kurulum ve Drive hücrelerini atlayıp `VERI_KLASORU` değişkenini yerel bir klasöre ayarlamanız yeterlidir.
+
+## Geliştirme
+
+```bash
+pip install -e ".[test]"
+pytest
+```
+
+| Modül | Görev |
+|---|---|
+| `bist/data/` | Kaynak bağdaştırıcıları, depolama, artımlı güncelleme |
+| `bist/fundamental.py` | TTM, çarpanlar, kalite ve ucuzluk skorları |
+| `bist/technical.py` | Göstergeler (yalnız pandas) |
+| `bist/strategies.py` | Al sinyali stratejileri ve piyasa rejimi |
+| `bist/backtest.py` | İşlem simülasyonu, istatistikler, portföy |
+| `bist/pipeline.py` | Uçtan uca akış, tarama, Excel raporu |
+| `bist/config.py` | Tüm ayarlar ve varsayılanlar |

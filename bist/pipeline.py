@@ -1,0 +1,233 @@
+"""Uçtan uca akış: veriyi yükle, skorla, sinyal üret, backtest yap, tarama raporu çıkar."""
+
+from __future__ import annotations
+
+import math
+import os
+from dataclasses import dataclass, field
+from datetime import datetime
+
+import numpy as np
+import pandas as pd
+
+from bist import backtest, fundamental, strategies, technical
+from bist.config import Settings
+from bist.data.store import Store
+
+
+@dataclass
+class Context:
+    settings: Settings
+    universe: pd.DataFrame
+    daily: dict
+    indicators: dict
+    regime: pd.Series
+    signals: dict
+    fundamentals: pd.DataFrame
+    panel: pd.DataFrame
+    closes: pd.DataFrame
+    xu100: pd.Series
+    usdtry: pd.Series
+    warnings: list = field(default_factory=list)
+
+    @property
+    def last_date(self) -> pd.Timestamp:
+        return self.closes.index.max()
+
+
+def _market_series(daily: dict, col: str) -> pd.Series:
+    parts = [d[col] for d in daily.values() if col in d]
+    return pd.concat(parts).groupby(level=0).last().sort_index().dropna() if parts else pd.Series(dtype=float)
+
+
+def build_context(s: Settings, log=print) -> Context:
+    store = Store(s)
+    uni = store.universe()
+    codes = uni["code"].tolist()
+    daily = store.all_daily(codes)
+    stm = store.all_statements(codes)
+    log(f"Veri: {len(daily)} hissenin günlük verisi, {stm['code'].nunique() if not stm.empty else 0} hissenin mali tablosu.")
+    xu100 = _market_series(daily, "xu100")
+    usd = _market_series(daily, "usdtry")
+    regime = strategies.market_regime(xu100) if s.regime_filter else None
+    ind, sigs = {}, {}
+    for code, d in daily.items():
+        d = d.dropna(subset=["close", "high", "low"])
+        if len(d) < 250:
+            continue
+        ind[code] = technical.add_indicators(d)
+        sigs[code] = strategies.signals(ind[code], s.strategies, regime)
+    fund = fundamental.build_fundamentals(stm, daily, s)
+    panel = fundamental.daily_panel(fund, daily, uni, s)
+    closes = pd.DataFrame({c: d["close"] for c, d in ind.items()}).sort_index()
+    warnings = data_quality(daily, stm, closes.index.max())
+    for w in warnings[:10]:
+        log("  Uyarı: " + w)
+    return Context(s, uni, daily, ind, regime if regime is not None else pd.Series(dtype=bool),
+                   sigs, fund, panel, closes, xu100, usd, warnings)
+
+
+def data_quality(daily: dict, stm: pd.DataFrame, last: pd.Timestamp) -> list[str]:
+    """Basit veri kalite kontrolleri."""
+    out = []
+    stale = [c for c, d in daily.items() if (last - d.index.max()).days > 7]
+    if stale:
+        out.append(f"Güncel olmayan fiyat verisi: {', '.join(stale)}")
+    for c, d in daily.items():
+        r = d["close"].pct_change().abs()
+        n = int((r > 0.25).sum())
+        if n > 3:
+            out.append(f"{c}: {n} günde %25'ten büyük fiyat sıçraması (veri hatası olabilir)")
+    if not stm.empty:
+        latest = stm.groupby("code")["period"].max()
+        lag = latest[latest < latest.max() - 100]
+        if len(lag):
+            out.append("Mali tablosu 1 yıldan eski: " + ", ".join(lag.index))
+    if (last - pd.Timestamp.today().normalize()).days < -7:
+        out.append(f"Son veri tarihi {last.date()}; veri güncellemesi gerekebilir.")
+    return out
+
+
+def cheap_map(ctx: Context) -> dict[str, pd.Series]:
+    p = ctx.panel
+    return {c: g.set_index("date")["is_cheap"] for c, g in p.groupby("code")}
+
+
+def value_priority(ctx: Context) -> dict:
+    p = ctx.panel.dropna(subset=["value_score"])
+    return dict(zip(zip(p["code"], p["date"]), p["value_score"]))
+
+
+@dataclass
+class BacktestResult:
+    trades_filtered: pd.DataFrame
+    trades_unfiltered: pd.DataFrame
+    stats_filtered: pd.DataFrame
+    stats_unfiltered: pd.DataFrame
+    portfolio: dict
+    portfolio_stats: dict
+
+
+def run_backtest(ctx: Context, log=print) -> BacktestResult:
+    s = ctx.settings
+    log("Backtest: temel filtreli ve filtresiz işlemler simüle ediliyor...")
+    tf = backtest.run_trades(ctx.indicators, ctx.signals, s, cheap=cheap_map(ctx), bench=ctx.xu100)
+    tu = backtest.run_trades(ctx.indicators, ctx.signals, s, bench=ctx.xu100)
+    sf, su = backtest.stats_table(tf, s), backtest.stats_table(tu, s)
+    groups = ctx.universe.set_index("code")["group"].to_dict()
+    pf = backtest.run_portfolio(tf, ctx.closes, s, priority=value_priority(ctx), groups=groups)
+    ps = backtest.equity_stats(pf["equity"], ctx.xu100, ctx.usdtry)
+    ps["islem_sayisi"] = len(pf["trades"])
+    ps["ort_doluluk_%"] = 100 * pf["exposure"].mean() if len(pf["exposure"]) else np.nan
+    return BacktestResult(tf, tu, sf, su, pf, ps)
+
+
+def strategy_summary(bt: BacktestResult) -> pd.DataFrame:
+    """Her strateji için örneklem dışı ve tüm dönem özet (tarama tablosuna eklenir)."""
+    st = bt.stats_filtered
+    rows = {}
+    for strat, g in st.groupby("strateji"):
+        all_ = g[g["donem"] == "Tümü"].iloc[0]
+        oos = g[g["donem"] == "Örneklem dışı"].iloc[0]
+        rows[strat] = {
+            "bt_islem": all_.get("islem", 0),
+            "bt_isabet_%": all_.get("isabet_%", np.nan),
+            "bt_kar_faktoru": all_.get("kar_faktoru", np.nan),
+            "bt_ort_getiri_%": all_.get("ort_getiri_%", np.nan),
+            "bt_ort_fazla_getiri_%": all_.get("ort_fazla_getiri_%", np.nan),
+            "od_islem": oos.get("islem", 0),
+            "od_kar_faktoru": oos.get("kar_faktoru", np.nan),
+        }
+    return pd.DataFrame(rows).T
+
+
+def daily_scan(ctx: Context, bt: BacktestResult | None = None) -> dict:
+    """Son işlem günü için ucuz hisse listesi ve al sinyalleri."""
+    s = ctx.settings
+    last = ctx.last_date
+    ranking = fundamental.latest_ranking(ctx.panel, ctx.universe)
+    cheap_codes = set(ranking.loc[ranking["is_cheap"], "code"])
+    summary = strategy_summary(bt) if bt is not None else None
+    rows = []
+    for code, sg in ctx.signals.items():
+        if last not in sg.index:
+            continue
+        today = sg.loc[last]
+        fired = [k for k, v in today.items() if v]
+        if not fired:
+            continue
+        d = ctx.indicators[code].loc[last]
+        r = ranking[ranking["code"] == code]
+        rr = r.iloc[0] if len(r) else pd.Series(dtype=object)
+        atr = d["atr14"]
+        stop = d["close"] - s.stop_atr * atr
+        target = d["close"] + s.target_atr * atr if s.target_atr > 0 else np.nan
+        risk = d["close"] - stop
+        lot = math.floor(min(s.risk_per_trade * s.capital / risk, s.max_weight * s.capital / d["close"])) if risk > 0 else 0
+        for strat in fired:
+            row = {
+                "kod": code, "sirket": rr.get("company"), "sektor": rr.get("sector"),
+                "strateji": strategies.STRATEGY_LABELS.get(strat, strat), "_strat": strat,
+                "temel_filtre": "GEÇTİ" if code in cheap_codes else "geçmedi",
+                "kapanis": d["close"], "ucuzluk": rr.get("value_score"), "kalite": rr.get("quality"),
+                "F/K": rr.get("pe"), "PD/DD": rr.get("pb"), "FD/FAVÖK": rr.get("ev_ebitda"),
+                "stop": stop, "hedef": target, "lot": lot, "risk_TL": lot * risk,
+                "RSI": d["rsi14"], "ADX": d["adx14"], "goreli_hacim": d["relvol"],
+            }
+            if summary is not None and strat in summary.index:
+                row.update(summary.loc[strat].to_dict())
+            rows.append(row)
+    sig = pd.DataFrame(rows)
+    if not sig.empty:
+        sig = sig.sort_values(["temel_filtre", "ucuzluk"], ascending=[True, False]).reset_index(drop=True)
+    regime_ok = bool(ctx.regime.reindex([last]).fillna(False).iloc[0]) if len(ctx.regime) else True
+    return {"date": last, "signals": sig, "ranking": ranking, "regime_ok": regime_ok,
+            "buy": sig[sig["temel_filtre"] == "GEÇTİ"] if not sig.empty else sig}
+
+
+# ------------------------------------------------------------------ çıktılar
+RANKING_COLS = {
+    "code": "Kod", "company": "Şirket", "sector": "Sektör", "group": "Model grubu",
+    "close": "Kapanış", "value_score": "Ucuzluk skoru", "quality": "Kalite skoru",
+    "is_cheap": "Ucuz mu", "pe": "F/K", "pb": "PD/DD", "ev_ebitda": "FD/FAVÖK",
+    "ev_sales": "FD/Satış", "roe": "ÖzK kârlılığı", "revenue_growth_usd": "Satış büyümesi (USD)",
+    "earnings_growth_usd": "Kâr büyümesi (USD)", "period": "Son mali dönem",
+}
+
+
+def ranking_table(ranking: pd.DataFrame) -> pd.DataFrame:
+    t = ranking[[c for c in RANKING_COLS if c in ranking]].rename(columns=RANKING_COLS)
+    t["Ucuz mu"] = t["Ucuz mu"].map({True: "EVET", False: ""})
+    return t
+
+
+def save_report(ctx: Context, scan: dict, bt: BacktestResult | None, name: str = "tarama") -> str:
+    os.makedirs(ctx.settings.path("raporlar"), exist_ok=True)
+    out = ctx.settings.path("raporlar", f"{name}_{scan['date'].date()}.xlsx")
+    with pd.ExcelWriter(out, engine="openpyxl") as xw:
+        sig = scan["signals"].drop(columns=["_strat"], errors="ignore")
+        sig.to_excel(xw, sheet_name="Sinyaller", index=False)
+        ranking_table(scan["ranking"]).to_excel(xw, sheet_name="Ucuzluk sıralaması", index=False)
+        if bt is not None:
+            bt.stats_filtered.to_excel(xw, sheet_name="Backtest (filtreli)", index=False)
+            bt.stats_unfiltered.to_excel(xw, sheet_name="Backtest (filtresiz)", index=False)
+            pd.DataFrame([bt.portfolio_stats]).T.rename(columns={0: "değer"}).to_excel(xw, sheet_name="Portföy")
+            bt.trades_filtered.to_excel(xw, sheet_name="İşlemler (filtreli)", index=False)
+        pd.DataFrame({"uyari": ctx.warnings}).to_excel(xw, sheet_name="Veri uyarıları", index=False)
+    return out
+
+
+def append_signal_log(ctx: Context, scan: dict) -> str | None:
+    sig = scan["signals"]
+    if sig.empty:
+        return None
+    path = ctx.settings.path("gunluk", "sinyal_gunlugu.csv")
+    rec = sig[["kod", "_strat", "temel_filtre", "kapanis", "stop", "hedef", "ucuzluk", "kalite"]].copy()
+    rec.insert(0, "tarih", scan["date"].date())
+    rec.insert(1, "kayit_zamani", datetime.now().strftime("%Y-%m-%d %H:%M"))
+    rec = rec.rename(columns={"_strat": "strateji"})
+    if os.path.exists(path):
+        old = pd.read_csv(path)
+        rec = pd.concat([old, rec.astype({"tarih": str})]).drop_duplicates(["tarih", "kod", "strateji"], keep="first")
+    rec.to_csv(path, index=False)
+    return path

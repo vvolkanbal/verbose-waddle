@@ -1,0 +1,215 @@
+import math
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from bist import backtest, fundamental, strategies, technical
+from bist.config import Settings
+from bist.data import isyatirim, universe
+
+
+# ------------------------------------------------------------------ evren
+SAMPLE_CSV = (
+    "BILESEN KODU;BULTEN_ADI;ENDEKS KODU;ENDEKS ADI;ENDEKS INGILIZCE ADI;TARIH(GG/AA/YYYY)\n"
+    "CONSTITUENT CODE;CONSTITUENT NAME;INDEX CODE;INDEX NAME IN TURKISH;INDEX NAME IN ENGLISH;DATE(DD/MM/YYYY)\n"
+    "AKBNK.E;AKBANK;XU100;BIST 100;BIST 100;07/12/2026\n"
+    "KCHOL.E;KOC HOLDING;XU100;BIST 100;BIST 100;07/12/2026\n"
+    "THYAO.E;TURK HAVA YOLLARI;XU100;BIST 100;BIST 100;07/12/2026\n"
+    "AKBNK.E;AKBANK;XBANK;BIST BANKA;BIST BANKS;07/12/2026\n"
+    "KCHOL.E;KOC HOLDING;XHOLD;BIST HOLDING;BIST HOLDING;07/12/2026\n"
+    "XXXXX.E;BASKA;XBANK;BIST BANKA;BIST BANKS;07/12/2026\n"
+)
+
+
+def test_universe_parse_and_groups():
+    m = universe.parse_index_csv(SAMPLE_CSV)
+    assert set(m["code"]) == {"AKBNK", "KCHOL", "THYAO", "XXXXX"}
+    u = universe.build_universe(m)
+    g = u.set_index("code")["group"].to_dict()
+    assert g == {"AKBNK": "finans", "KCHOL": "holding_gyo", "THYAO": "sanayi"}
+
+
+def test_sector_table_parse():
+    page = ('<table id="summaryBasicData"><tr><td><a href="x">THYAO</a></td><td>Türk Hava Yolları</td>'
+            '<td>Havayolları ve Hizm.</td><td>317,25</td></tr></table>')
+    t = universe.parse_sector_table(page)
+    assert t.iloc[0].to_dict() == {"code": "THYAO", "company": "Türk Hava Yolları",
+                                   "sector": "Havayolları ve Hizm."}
+
+
+def test_quarter_list():
+    q = isyatirim.quarter_list(2025, end=pd.Timestamp("2026-05-01").date())
+    assert q == [202503, 202506, 202509, 202512, 202603]
+
+
+# ------------------------------------------------------------------ teknik
+def test_indicators_basic():
+    c = pd.Series(np.arange(1, 61, dtype=float))
+    assert technical.sma(c, 5).iloc[-1] == pytest.approx(58.0)
+    assert technical.rsi(c, 14).iloc[-1] == pytest.approx(100.0)
+    h, lo = c + 1, c - 1
+    a = technical.atr(h, lo, c, 14)
+    assert a.iloc[-1] == pytest.approx(2.0)
+    x = technical.adx(h, lo, c, 14).dropna()
+    assert ((x >= 0) & (x <= 100)).all()
+
+
+def test_rsi_range_random():
+    rng = np.random.default_rng(0)
+    c = pd.Series(100 * np.exp(np.cumsum(rng.normal(0, 0.02, 500))))
+    r = technical.rsi(c).dropna()
+    assert r.between(0, 100).all()
+
+
+def test_breakout_signal_first_day_only():
+    n = 120
+    close = pd.Series(100.0, index=pd.bdate_range("2024-01-01", periods=n))
+    close.iloc[100:] = 120.0
+    d = pd.DataFrame({"close": close, "high": close, "low": close, "volume": 1e6})
+    d.loc[d.index[100], "volume"] = 5e6
+    d = technical.add_indicators(d)
+    d["adx14"] = 30.0
+    sig = strategies.kirilim(d)
+    assert sig.sum() == 1 and sig.iloc[100]
+
+
+# ------------------------------------------------------------------ temel
+def _long(code, group, data):
+    rows = []
+    for period, items in data.items():
+        for item, v in items.items():
+            rows.append({"code": code, "period": period, "item": item, "name": item, "value": v, "group": group})
+    return pd.DataFrame(rows)
+
+
+def test_ttm_and_availability():
+    s = Settings()
+    data = {
+        202203: {"3C": 10, "3Z": 1, "1BL": 100, "2O": 50},
+        202212: {"3C": 50, "3Z": 5, "1BL": 100, "2O": 50},
+        202303: {"3C": 15, "3Z": 2, "1BL": 100, "2O": 50},
+    }
+    w = fundamental.add_ttm(fundamental.statements_wide(_long("AAA", "XI_29", data)))
+    assert w.loc[("AAA", 202303), "revenue_ttm"] == pytest.approx(15 + 50 - 10)
+    assert w.loc[("AAA", 202212), "revenue_ttm"] == pytest.approx(50)
+    assert w.loc[("AAA", 202303), "net_income_ttm"] == pytest.approx(2 + 5 - 1)
+    av = fundamental.availability_date(pd.Series([202303, 202306, 202312]), s)
+    assert list(av) == [pd.Timestamp("2023-03-31") + pd.Timedelta(days=s.lag_q1_q3),
+                        pd.Timestamp("2023-06-30") + pd.Timedelta(days=s.lag_q2),
+                        pd.Timestamp("2023-12-31") + pd.Timedelta(days=s.lag_annual)]
+
+
+def test_daily_panel_no_lookahead():
+    s = Settings(lag_q1_q3=60, lag_q2=60, lag_annual=60)
+    data = {p: {"3C": 100.0 * (p % 100) / 12, "3Z": 10.0 * (p % 100) / 12, "1BL": 1000, "2O": 500,
+                "1A": 300, "2A": 200, "3D": 30.0 * (p % 100) / 12}
+            for p in (202203, 202206, 202209, 202212, 202303)}
+    long = _long("AAA", "XI_29", data)
+    idx = pd.bdate_range("2022-01-01", "2023-12-31")
+    daily = {"AAA": pd.DataFrame({"close": 10.0, "mcap": 1000.0, "usdtry": 20.0}, index=idx.rename("date"))}
+    uni = pd.DataFrame({"code": ["AAA"], "group": ["sanayi"], "company": ["A"], "sector": ["X"]})
+    fund = fundamental.build_fundamentals(long, daily, s)
+    p = fundamental.daily_panel(fund, daily, uni, s).set_index("date")
+    # 2022/12 yıllık tablosu 2023-03-01'de (31 Aralık + 60 gün) kullanılabilir olur
+    assert p.loc["2023-02-28", "period"] == 202209
+    assert p.loc["2023-03-01", "period"] == 202212
+    assert p.loc["2023-03-01", "pe"] == pytest.approx(1000 / 10)
+    assert np.isnan(p.loc["2022-03-01", "pe"])  # henüz hiçbir tablo açıklanmamış
+
+
+def test_cheapness_rank_within_group():
+    s = Settings()
+    p = pd.DataFrame({
+        "date": pd.Timestamp("2024-01-02"), "code": ["A", "B", "C", "D"],
+        "group": ["sanayi", "sanayi", "sanayi", "finans"],
+        "pe": [5.0, 10.0, 20.0, 3.0], "pb": [1.0, 2.0, 3.0, 0.5],
+        "ev_ebitda": np.nan, "ev_sales": np.nan, "quality": 100.0, "net_income_ttm": 1.0,
+    })
+    out = fundamental.add_scores(p, s).set_index("code")
+    assert out.loc["A", "value_score"] == pytest.approx(100)
+    assert out.loc["C", "value_score"] == pytest.approx(0)
+    assert out.loc["D", "value_score"] == pytest.approx(50)  # grubunda tek hisse
+
+
+# ------------------------------------------------------------------ backtest
+def _frame(close, high=None, low=None, vwap=None, atr=1.0):
+    idx = pd.bdate_range("2024-01-01", periods=len(close))
+    close = np.asarray(close, float)
+    d = pd.DataFrame({
+        "close": close,
+        "high": np.asarray(high if high is not None else close + 0.5, float),
+        "low": np.asarray(low if low is not None else close - 0.5, float),
+        "vwap": np.asarray(vwap if vwap is not None else close, float),
+        "atr14": atr,
+    }, index=idx)
+    return d
+
+
+def test_trade_hits_stop_with_costs():
+    s = Settings(stop_atr=2, trail_atr=0, target_atr=0, commission=0.001, slippage=0.0)
+    d = _frame([100, 100, 100, 99, 97], low=[99.5, 99.5, 99.5, 98.5, 96])
+    r = backtest.simulate_trade(d, 0, s)
+    assert r["entry"] == 100 and r["stop0"] == 98
+    assert r["reason"] == "stop" and r["exit_date"] == d.index[4]
+    assert r["exit_px"] == pytest.approx(97)  # AOF (97) stopun altında: boşluklu düşüş
+    assert r["ret"] == pytest.approx(97 * 0.999 / (100 * 1.001) - 1)
+
+
+def test_trade_hits_target():
+    s = Settings(stop_atr=2, trail_atr=0, target_atr=4, commission=0, slippage=0)
+    d = _frame([100, 100, 102, 104.2], high=[100.5, 100.5, 102.5, 104.6])
+    r = backtest.simulate_trade(d, 0, s)
+    assert r["reason"] == "hedef" and r["exit_px"] == pytest.approx(104)
+    assert r["r_multiple"] == pytest.approx(2.0)
+
+
+def test_trade_time_exit_and_open():
+    s = Settings(stop_atr=5, trail_atr=0, target_atr=0, max_hold_days=3, commission=0, slippage=0)
+    d = _frame([100, 100, 101, 102, 103, 104])
+    r = backtest.simulate_trade(d, 0, s)
+    assert r["reason"] == "sure" and r["days"] == 3 and r["exit_px"] == 102
+    s2 = Settings(stop_atr=5, trail_atr=0, target_atr=0, max_hold_days=50, commission=0, slippage=0)
+    assert backtest.simulate_trade(d, 0, s2)["status"] == "acik"
+    assert backtest.simulate_trade(d, 5, s2)["status"] == "bekliyor"
+
+
+def test_trailing_stop():
+    s = Settings(stop_atr=2, trail_atr=3, target_atr=0, commission=0, slippage=0)
+    close = [100, 100, 105, 110, 108, 106.5]
+    low = [99.5, 99.5, 104.5, 109.5, 107.5, 106.5]
+    vwap = close[:-1] + [107.5]  # gün içi ortalama stopun üstünde: çıkış stoptan
+    r = backtest.simulate_trade(_frame(close, low=low, vwap=vwap), 0, s)
+    assert r["reason"] == "iz_stop" and r["exit_px"] == pytest.approx(107)
+
+
+def test_limit_up_locked_entry_skipped():
+    s = Settings()
+    d = _frame([100, 110, 111], high=[100.5, 110, 111.5], low=[99.5, 110, 110.5])
+    assert backtest.simulate_trade(d, 0, s) is None
+
+
+def test_portfolio_accounting():
+    s = Settings(capital=10_000, risk_per_trade=0.01, max_weight=0.5, max_positions=2,
+                 commission=0, slippage=0, backtest_start="2024-01-01")
+    idx = pd.bdate_range("2024-01-01", periods=5)
+    closes = pd.DataFrame({"A": [10, 10, 11, 12, 12]}, index=idx, dtype=float)
+    trades = pd.DataFrame([{
+        "code": "A", "strategy": "x", "status": "kapali", "signal_date": idx[0], "entry_date": idx[1],
+        "entry": 10.0, "stop0": 9.0, "target": np.nan, "exit_date": idx[3], "exit_px": 12.0,
+        "reason": "hedef", "days": 3, "mark_px": 12.0, "ret": 0.2, "r_multiple": 2.0}])
+    res = backtest.run_portfolio(trades, closes, s)
+    # risk 100 TL / hisse başı risk 1 TL = 100 lot; azami ağırlık 5000 TL / 10 = 500 lot
+    assert res["trades"]["lot"].iloc[0] == 100
+    assert res["equity"].iloc[-1] == pytest.approx(10_000 + 100 * 2)
+    st = backtest.trade_stats(trades)
+    assert st["islem"] == 1 and st["isabet_%"] == 100
+
+
+def test_excess_return_vs_index():
+    idx = pd.bdate_range("2024-01-01", periods=5)
+    df = pd.DataFrame({"entry_date": [idx[1]], "exit_date": [idx[3]], "ret": [0.10]})
+    bench = pd.Series([100, 100, 102, 105, 106], index=idx, dtype=float)
+    backtest.add_benchmark(df, bench)
+    assert df["xu100_ret"].iloc[0] == pytest.approx(0.05)
+    assert df["excess"].iloc[0] == pytest.approx(0.05)

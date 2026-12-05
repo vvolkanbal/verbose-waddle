@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bist"
+version = "0.1.0"
+description = "BIST 100 temel + teknik analiz tarayıcısı ve backtest aracı"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pandas>=1.5",
+    "numpy>=1.23",
+    "requests>=2.28",
+    "pyarrow>=10",
+    "openpyxl>=3.0",
+    "matplotlib>=3.5",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.setuptools.packages.find]
+include = ["bist*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

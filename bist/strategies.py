@@ -1,0 +1,61 @@
+"""Kurallı al sinyali stratejileri.
+
+Her strateji, göstergeleri eklenmiş günlük veriyi alır ve gün kapanışında
+oluşan sinyalleri True/False serisi olarak döndürür. İşleme ertesi gün girilir.
+Parametreler önceden sabitlenmiştir; geçmişe göre ayarlanmamıştır.
+"""
+
+from __future__ import annotations
+
+import pandas as pd
+
+from bist.technical import sma
+
+
+def trend_donusu(d: pd.DataFrame) -> pd.Series:
+    """Trend dönüşü: EMA20, EMA50'yi yukarı keser; fiyat EMA20 üstünde, hacim ortalama üstü."""
+    cross = (d["ema20"] > d["ema50"]) & (d["ema20"].shift() <= d["ema50"].shift())
+    return cross & (d["close"] > d["ema20"]) & (d["relvol"] >= 1.0)
+
+
+def kirilim(d: pd.DataFrame) -> pd.Series:
+    """Kırılım: kapanış önceki 55 günün zirvesini ilk kez aşar; hacim 1,5 kat, ADX ≥ 20."""
+    above = d["close"] > d["hh55"]
+    first = above & ~above.shift(fill_value=False)
+    return first & (d["relvol"] >= 1.5) & (d["adx14"] >= 20)
+
+
+def geri_cekilme(d: pd.DataFrame) -> pd.Series:
+    """Yükselen trendde geri çekilme: fiyat ve SMA50 SMA200 üstünde; RSI 40'ın altından yukarı döner."""
+    uptrend = (d["close"] > d["sma200"]) & (d["sma50"] > d["sma200"])
+    turn = (d["rsi14"] >= 40) & (d["rsi14"].shift() < 40)
+    return uptrend & turn
+
+
+STRATEGIES = {
+    "trend_donusu": trend_donusu,
+    "kirilim": kirilim,
+    "geri_cekilme": geri_cekilme,
+}
+
+STRATEGY_LABELS = {
+    "trend_donusu": "Trend dönüşü",
+    "kirilim": "Kırılım",
+    "geri_cekilme": "Trendde geri çekilme",
+}
+
+
+def market_regime(xu100: pd.Series, n: int = 200) -> pd.Series:
+    """XU100 n günlük ortalamanın üstündeyse True."""
+    return (xu100 > sma(xu100, n)).fillna(False)
+
+
+def signals(d: pd.DataFrame, names, regime: pd.Series | None = None) -> pd.DataFrame:
+    """Seçilen stratejilerin sinyal tablosu (sütun başına bir strateji)."""
+    out = pd.DataFrame(index=d.index)
+    for name in names:
+        sig = STRATEGIES[name](d).fillna(False)
+        if regime is not None:
+            sig &= regime.reindex(d.index).fillna(False)
+        out[name] = sig.astype(bool)
+    return out
