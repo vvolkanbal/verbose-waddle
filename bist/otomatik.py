@@ -74,7 +74,7 @@ def build_markdown(ctx, scan: dict, bt, papers: list, update_info: dict | None, 
                   "_sayılan_kapanan_: sinyal günü kaydedilmiş ve kapanmış işlem. Değerlendirme en az 20 işlemden sonra anlamlıdır.", ""]
         for r in papers:
             lines += [f"### {r.label}", "",
-                      f"Başlangıç {r.summary['baslangic']} · değer {r.summary['guncel_deger_TL']:,.0f} TL ".replace(",", ".")
+                      f"Başlangıç {r.summary['baslangic']} · değer {format(r.summary['guncel_deger_TL'], ',.0f').replace(',', '.')} TL "
                       f"({r.summary['getiri_%']:+.1f}%) · XU100 {r.summary['xu100_ayni_donem_%']:+.1f}% · "
                       f"nakit {r.summary.get('nakit_ayni_donem_%', 0):+.1f}% · durum: **{r.evaluation['status']}**", ""]
             if len(r.open):
