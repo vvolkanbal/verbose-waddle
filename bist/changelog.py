@@ -170,10 +170,38 @@ RELEASES = [
             "kullanim": (3, "Günlük çalışma tamamen otomatik; Colab defterleri isteğe bağlı inceleme için."),
         },
     },
+    {
+        "version": "0.7.0", "date": "2026-12-06", "title": "Hayatta kalma yanlılığı düzeltmesi: zamanında evren",
+        "added": [
+            "Backtest artık her çeyrek, o tarihe kadarki verilerle seçilen BIST 100 benzeri evrenle yapılır: BIST Tüm'deki "
+            "575 hisseden en likit 200'ü arasından piyasa değeri en büyük 100 hisse. İçinde bulunulan çeyrekte resmî liste kullanılır.",
+            "Ucuzluk sıralaması ve sinyaller her gün o günkü evrenle sınırlanır. Günlük tarama bugünkü resmî BIST 100 ile devam eder.",
+            "Defterlerde evren seçimi (zamanında / güncel). Varsayılan zamanında.",
+        ],
+        "fixed": [
+            "Backtest bugünkü BIST 100 listesiyle yapıldığı için geçmişte endeksten düşen hisseler dışarıda kalıyor ve sonuçlar şişiyordu.",
+        ],
+        "findings": [
+            "Tahmin kuralı içinde bulunulan çeyrekte resmî listeyle 72/100 örtüşüyor (yalnız hacme göre seçim 57/100). Fark büyük "
+            "ölçüde halka açıklık oranından geliyor; bu veri yok. 2016'dan bu yana 44 çeyrekte 247 farklı hisse, çeyrek başına ortalama 7 değişim.",
+            "Yanlılık belirgin: zamanında evrende bugün BIST 100'de olmayan hisselerdeki kırılım işlemleri 2023 sonrası kâr faktörü 0,73 "
+            "ve işlem başına endekse göre %-5,2; bugünkü üyelerde 1,79 ve %+1,0.",
+            "Kırılım örneklem dışı: kâr faktörü 1,85'ten 1,58'e, işlem başına fazla getiri %+1,27'den %+0,16'ya düştü.",
+            "Portföy (nakit faizli): kırılım hedefsiz 2016+ yıllık %35,9'dan %24,5'e (XU100 %28,5, nakit %18,4); 2023+ %33,5'ten %26,5'e "
+            "(nakit %30,9). USD bazında 2023+ kırılım %-1 ile %-8 arası (XU100 %-29).",
+            "Düzeltilmiş sonuçlarla hiçbir strateji 2016'dan bu yana XU100'ü ve 2023'ten bu yana nakdi belirgin biçimde geçmiyor. "
+            "Kırılımın kalan avantajı düşük düşüş (2023+ %-6 ile %-8; XU100 %-30).",
+        ],
+        "levels": {
+            "backtest": (3, "Hayatta kalma yanlılığı büyük ölçüde azaltıldı; kotasyondan çıkan şirketlerin verisi olmadığı ve "
+                            "evren resmî listenin tahmini olduğu için tam giderilmedi."),
+            "teknik": (2, "Düzeltilmiş evrende kırılımın endekse göre fazla getirisi sıfıra yakın; diğer stratejiler negatif."),
+        },
+    },
 ]
 
 PLANNED = [
-    "Hayatta kalma yanlılığı düzeltmesi (geçmiş BIST 100 bileşen listeleri).",
+    "Resmî geçmiş BIST 100 bileşen listeleriyle (KAP dönem değişikliği duyuruları) evren tahmininin doğrulanması.",
     "Temettü verimi ve holdinglerde net aktif değer iskontosu.",
     "PPK kararlarının faiz tablosuna otomatik eklenmesi.",
 ]

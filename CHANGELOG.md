@@ -20,8 +20,8 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 |---|---|---|---|---|
 | Veri | 3 | Doğrulanmış | Çarpanlar İş Yatırım'ın yayımladıklarıyla karşılaştırıldı: medyan sapma F/K %0,3, PD/DD %2,7. | 0.1.0 |
 | Temel analiz | 3 | Doğrulanmış | Banka düzeltmesiyle dört çarpan tüm gruplarda İş Yatırım ile tutarlı. | 0.1.1 |
-| Teknik sinyal | 2 | İşlevsel | Göstergeler birim testli. Rastgele giriş testine göre giriş sinyallerinin katkısı istatistiksel olarak anlamlı değil. | 0.3.0 |
-| Backtest | 3 | Doğrulanmış | Nakit getirisi eklendi; maliyet, kilit, örneklem dışı ayrımı var. Hayatta kalma yanlılığı hâlâ var. | 0.5.0 |
+| Teknik sinyal | 2 | İşlevsel | Düzeltilmiş evrende kırılımın endekse göre fazla getirisi sıfıra yakın; diğer stratejiler negatif. | 0.7.0 |
+| Backtest | 3 | Doğrulanmış | Hayatta kalma yanlılığı büyük ölçüde azaltıldı; kotasyondan çıkan şirketlerin verisi olmadığı ve evren resmî listenin tahmini olduğu için tam giderilmedi. | 0.7.0 |
 | Sağlamlık testleri | 3 | Doğrulanmış | Altı yöntem birim testli. Hayatta kalma yanlılığı düzeltmesi geçmiş endeks listesi gerektirdiği için yok. | 0.3.0 |
 | İleriye dönük takip | 2 | İşlevsel | Üç portföy yan yana; canlı piyasada henüz işlem birikmedi. | 0.4.0 |
 | Kullanım ve raporlama | 3 | Doğrulanmış | Günlük çalışma tamamen otomatik; Colab defterleri isteğe bağlı inceleme için. | 0.6.0 |
@@ -37,8 +37,26 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 | 0.4.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 | 0.5.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 | 0.6.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
+| 0.7.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 
 ## Sürümler
+
+### 0.7.0 — Hayatta kalma yanlılığı düzeltmesi: zamanında evren (2026-12-06)
+**Eklenenler**
+- Backtest artık her çeyrek, o tarihe kadarki verilerle seçilen BIST 100 benzeri evrenle yapılır: BIST Tüm'deki 575 hisseden en likit 200'ü arasından piyasa değeri en büyük 100 hisse. İçinde bulunulan çeyrekte resmî liste kullanılır.
+- Ucuzluk sıralaması ve sinyaller her gün o günkü evrenle sınırlanır. Günlük tarama bugünkü resmî BIST 100 ile devam eder.
+- Defterlerde evren seçimi (zamanında / güncel). Varsayılan zamanında.
+**Düzeltmeler**
+- Backtest bugünkü BIST 100 listesiyle yapıldığı için geçmişte endeksten düşen hisseler dışarıda kalıyor ve sonuçlar şişiyordu.
+**Bulgular**
+- Tahmin kuralı içinde bulunulan çeyrekte resmî listeyle 72/100 örtüşüyor (yalnız hacme göre seçim 57/100). Fark büyük ölçüde halka açıklık oranından geliyor; bu veri yok. 2016'dan bu yana 44 çeyrekte 247 farklı hisse, çeyrek başına ortalama 7 değişim.
+- Yanlılık belirgin: zamanında evrende bugün BIST 100'de olmayan hisselerdeki kırılım işlemleri 2023 sonrası kâr faktörü 0,73 ve işlem başına endekse göre %-5,2; bugünkü üyelerde 1,79 ve %+1,0.
+- Kırılım örneklem dışı: kâr faktörü 1,85'ten 1,58'e, işlem başına fazla getiri %+1,27'den %+0,16'ya düştü.
+- Portföy (nakit faizli): kırılım hedefsiz 2016+ yıllık %35,9'dan %24,5'e (XU100 %28,5, nakit %18,4); 2023+ %33,5'ten %26,5'e (nakit %30,9). USD bazında 2023+ kırılım %-1 ile %-8 arası (XU100 %-29).
+- Düzeltilmiş sonuçlarla hiçbir strateji 2016'dan bu yana XU100'ü ve 2023'ten bu yana nakdi belirgin biçimde geçmiyor. Kırılımın kalan avantajı düşük düşüş (2023+ %-6 ile %-8; XU100 %-30).
+**Yetenek seviyesi değişimi**
+- Backtest: 3 (Doğrulanmış) — Hayatta kalma yanlılığı büyük ölçüde azaltıldı; kotasyondan çıkan şirketlerin verisi olmadığı ve evren resmî listenin tahmini olduğu için tam giderilmedi.
+- Teknik sinyal: 2 (İşlevsel) — Düzeltilmiş evrende kırılımın endekse göre fazla getirisi sıfıra yakın; diğer stratejiler negatif.
 
 ### 0.6.0 — Her gün otomatik çalışma (2026-12-05)
 **Eklenenler**
@@ -136,6 +154,6 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 
 ## Planlananlar
 
-- Hayatta kalma yanlılığı düzeltmesi (geçmiş BIST 100 bileşen listeleri).
+- Resmî geçmiş BIST 100 bileşen listeleriyle (KAP dönem değişikliği duyuruları) evren tahmininin doğrulanması.
 - Temettü verimi ve holdinglerde net aktif değer iskontosu.
 - PPK kararlarının faiz tablosuna otomatik eklenmesi.

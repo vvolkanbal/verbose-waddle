@@ -4,7 +4,7 @@ BIST 100 hisselerini temel verilere göre ucuzluk sırasına koyar. Ucuz bulunan
 
 > **Uyarı:** Bu araç karar desteğidir, yatırım tavsiyesi değildir. Geçmiş performans gelecek getiriyi garanti etmez. Kişisel kullanım içindir.
 
-**Sürüm 0.6.0** · Neyin eklendiği ve her yeteneğin hangi seviyede olduğu: [Geliştirme tarihçesi](CHANGELOG.md)
+**Sürüm 0.7.0** · Neyin eklendiği ve her yeteneğin hangi seviyede olduğu: [Geliştirme tarihçesi](CHANGELOG.md)
 
 ## Otomatik günlük rapor
 
@@ -29,7 +29,7 @@ Program her işlem günü sabahı kendiliğinden çalışır; hiçbir şey yapma
 2. Menüden **Çalışma zamanı → Tümünü çalıştır**'ı seçin.
 3. Google Drive erişimi istendiğinde izin verin. Veriler ve raporlar Drive'daki `BIST_Analiz` klasöründe saklanır.
 
-İlk çalıştırma 100 hissenin 2014'ten bugüne verisini indirir (yaklaşık 15-20 dakika). Sonraki çalıştırmalar yalnız yeni günleri ve yeni bilançoları indirir (birkaç dakika).
+İlk çalıştırma verileri 2014'ten bugüne indirir: zamanında evrenle yaklaşık 45 dakika (575 hissenin fiyatı, yaklaşık 250 hissenin bilançosu), güncel evrenle 15-20 dakika. Sonraki çalıştırmalar yalnız yeni günleri ve yeni bilançoları indirir (5-15 dakika).
 
 **Başka bir bilgisayarda:** Hiçbir şey kurmanız gerekmez. Aynı Google hesabıyla bağlantıyı açıp çalıştırmanız yeterlidir; veriler Drive'da olduğu için kaldığınız yerden devam eder. Farklı bir Google hesabında çalıştırırsanız ilk çalıştırma veriyi yeniden indirir.
 
@@ -90,6 +90,17 @@ Parametreler önceden sabitlenmiştir; geçmiş veriye göre ayarlanmamıştır.
 - **Nakit getirisi:** Boştaki nakit, TCMB politika faizinin %85'i kadar getiri kazanır (para piyasası fonunun vergi ve masraf sonrası getirisine tedbirli yaklaşım; oran ayarlanabilir). Faiz tablosu `bist/rates.py` içindedir. Haziran 2018 öncesinde TCMB fiilî fonlamayı geç likidite penceresinden yaptığı için o dönem yaklaşık fonlama maliyeti kullanılır. Yeni PPK kararları Drive'da `ayarlar/faiz.csv` dosyasına `tarih,faiz` satırı olarak eklenebilir (ör. `2026-12-10,35`). Son kayıttan 75 gün geçince veri uyarısı verilir. Portföy sonuçları XU100 ile birlikte yalnız nakitte durmanın getirisiyle de karşılaştırılır.
 - **Portföy simülasyonu:** işlem başına sermayenin %1'i riske edilir. En fazla 8 pozisyon açılır, tek hisse en fazla %20 ağırlık alır ve aynı değerleme grubundan en fazla 3 hisse tutulur. Aynı gün birden fazla sinyal varsa ucuzluk skoru yüksek olan önce alınır.
 
+### Zamanında evren (hayatta kalma yanlılığı)
+Backtest yalnız bugünkü BIST 100 listesiyle yapılırsa, geçmişte endeksten düşen (çoğunlukla kötü giden) hisseler dışarıda kalır ve sonuçlar şişer. Bunu önlemek için varsayılan olarak her çeyrek başında, yalnız o tarihe kadarki verilerle BIST 100 benzeri bir evren kurulur:
+
+- Aday kümesi BIST Tüm'deki hisselerdir. Önceki 126 işlem gününün medyan işlem hacmine göre en likit 200 hisse arasından medyan piyasa değeri en büyük 100 hisse seçilir. En az 250 günlük işlem geçmişi gerekir.
+- İçinde bulunulan çeyrekte resmî BIST 100 listesi kullanılır. Günlük tarama her zaman resmî listeyle yapılır.
+- Ucuzluk sıralaması her gün o günkü evren içinde yapılır; evrende olmayan hissede sinyal üretilmez.
+- Tahmin kuralı içinde bulunulan çeyrekte resmî listeyle yaklaşık 72/100 örtüşür. Fark büyük ölçüde halka açıklık oranından gelir; bu veri kaynakta yoktur. Amaç resmî listeyi kopyalamak değil, her tarihte yalnız geçmiş veriyle tanımlanmış, benzer büyüklük ve likiditede bir evren kurmaktır.
+- Kotasyondan tamamen çıkmış şirketlerin verisi olmadığı için küçük bir yanlılık kalır.
+
+Etkisi büyüktür: düzeltmeyle kırılımın örneklem dışı kâr faktörü 1,85'ten 1,58'e, işlem başına endekse göre fazla getirisi %+1,27'den %+0,16'ya düşmüştür. Ayrıntı: [Geliştirme tarihçesi](CHANGELOG.md).
+
 ### Kâğıt üzerinde takip (ileriye dönük test)
 Backtest geçmişe bakar ve aşırı uyum riski taşır. Gerçek parayla başlamadan önce yöntemin canlı piyasada da işlediğini görmek için günlük tarama defterinin 8. adımı bir kâğıt portföy tutar.
 
@@ -124,10 +135,10 @@ Backtest defterinin 7. adımında istenen testler işaretlenerek seçilir. Sonu�
 | Yürüyen pencere testi | Parametreler geçmişe bakarak seçilseydi? | Her yıl, yalnız o yıldan önce kapanan işlemlere göre en iyi kombinasyon seçilir ve o yıl uygulanır. |
 | Dönem ve piyasa yönü | Sonuç birkaç iyi yıldan mı geliyor? | Yıllara ve XU100'ün son 6 aylık yönüne göre kırılım. |
 
-Hayatta kalma yanlılığı düzeltmesi geçmiş BIST 100 bileşen listelerini gerektirdiği için henüz yoktur.
+Hayatta kalma yanlılığı zamanında evrenle azaltılmıştır (yukarıya bakın).
 
 ### Bilinen sınırlamalar
-- **Hayatta kalma yanlılığı:** Backtest bugünkü BIST 100 listesiyle yapılır; geçmişte endeksten çıkan hisseler dahil değildir. Bu, geçmiş sonuçları olduğundan iyi gösterebilir.
+- **Hayatta kalma yanlılığı (azaltıldı):** Zamanında evren kullanılır; ancak evren resmî listenin tahminidir ve kotasyondan çıkan şirketlerin verisi yoktur. "Güncel" evren seçilirse geçmiş sonuçlar olduğundan iyi görünür.
 - **Enflasyon muhasebesi (TMS 29):** 2023 sonrası tablolar enflasyona göre düzeltilmiştir. Yüksek enflasyon döneminde TTM toplamları ve yıllık kıyaslar tam tutarlı değildir.
 - **Nominal getiri yanıltıcıdır:** TL bazında getiri enflasyon nedeniyle şişkin görünür. Değerlendirmede *endekse göre fazla getiri* ve *USD bazında* sonuçlar esas alınmalıdır.
 - **Nakit getirisi yaklaşıktır:** Politika faizinin sabit bir oranı kullanılır; gerçek fon getirisi, vergi ve masraflar zamanla değişir.
@@ -165,7 +176,7 @@ pytest
 
 | Modül | Görev |
 |---|---|
-| `bist/data/` | Kaynak bağdaştırıcıları, depolama, artımlı güncelleme |
+| `bist/data/` | Kaynak bağdaştırıcıları, depolama, artımlı güncelleme, zamanında evren (`membership.py`) |
 | `bist/fundamental.py` | TTM, çarpanlar, kalite ve ucuzluk skorları |
 | `bist/technical.py` | Göstergeler (yalnız pandas) |
 | `bist/strategies.py` | Al sinyali stratejileri ve piyasa rejimi |

@@ -45,6 +45,8 @@ ISLEM_BASINA_RISK_YUZDE = 1.0  #@param {type:"number"}
 KOMISYON_YUZDE = 0.15  #@param {type:"number"}
 MIN_UCUZLUK_SKORU = 60  #@param {type:"slider", min:0, max:100, step:5}
 MIN_KALITE_SKORU = 50  #@param {type:"slider", min:0, max:100, step:5}
+EVREN = "zamaninda"  #@param ["zamaninda", "guncel"]
+#@markdown *zamaninda:* backtest her çeyrek o tarihteki büyüklük ve likiditeye göre seçilen BIST 100 benzeri listeyle yapılır (hayatta kalma yanlılığını azaltır; ilk indirme ~45 dk). *guncel:* yalnız bugünkü BIST 100 (hızlı, ama geçmiş sonuçları olduğundan iyi gösterir).
 PIYASA_REJIM_FILTRESI = True  #@param {type:"boolean"}
 NAKIT_FAIZI = True  #@param {type:"boolean"}
 NAKIT_FAIZ_ORANI = 0.85  #@param {type:"number"}
@@ -57,6 +59,7 @@ ayar = load_settings(
     commission=KOMISYON_YUZDE / 100,
     min_value_score=MIN_UCUZLUK_SKORU,
     min_quality_score=MIN_KALITE_SKORU,
+    universe_mode=EVREN,
     regime_filter=PIYASA_REJIM_FILTRESI,
     cash_yield=NAKIT_FAIZI,
     cash_yield_factor=NAKIT_FAIZ_ORANI,
@@ -66,7 +69,7 @@ print("Ayarlar yüklendi.")
 
 UPDATE = '''
 #@title 3) Verileri güncelle
-#@markdown İlk çalıştırma 100 hissenin 2014'ten bugüne verisini indirir (~15-20 dk). Sonraki çalıştırmalar yalnız yeni günleri ve yeni bilançoları indirir (~3-5 dk).
+#@markdown İlk çalıştırma verileri 2014'ten bugüne indirir: zamanında evrenle ~45 dk (575 hissenin fiyatı, ~250 hissenin bilançosu), güncel evrenle ~20 dk. Sonraki çalıştırmalar yalnız yeni günleri indirir (~5-15 dk).
 from bist.data.update import update_all
 guncelleme = update_all(ayar)
 '''
@@ -220,6 +223,8 @@ KOMISYON_YUZDE = 0.15  #@param {type:"number"}
 KAYMA_YUZDE = 0.10  #@param {type:"number"}
 MIN_UCUZLUK_SKORU = 60  #@param {type:"slider", min:0, max:100, step:5}
 MIN_KALITE_SKORU = 50  #@param {type:"slider", min:0, max:100, step:5}
+EVREN = "zamaninda"  #@param ["zamaninda", "guncel"]
+#@markdown *zamaninda:* backtest her çeyrek o tarihteki büyüklük ve likiditeye göre seçilen BIST 100 benzeri listeyle yapılır (hayatta kalma yanlılığını azaltır; ilk indirme ~45 dk). *guncel:* yalnız bugünkü BIST 100 (hızlı, ama geçmiş sonuçları olduğundan iyi gösterir).
 PIYASA_REJIM_FILTRESI = True  #@param {type:"boolean"}
 NAKIT_FAIZI = True  #@param {type:"boolean"}
 NAKIT_FAIZ_ORANI = 0.85  #@param {type:"number"}
@@ -231,7 +236,7 @@ ayar = load_settings(
     max_hold_days=AZAMI_GUN, backtest_start=BASLANGIC, oos_start=ORNEKLEM_DISI_BASLANGIC,
     capital=SERMAYE_TL, risk_per_trade=ISLEM_BASINA_RISK_YUZDE / 100, max_positions=AZAMI_POZISYON,
     commission=KOMISYON_YUZDE / 100, slippage=KAYMA_YUZDE / 100,
-    min_value_score=MIN_UCUZLUK_SKORU, min_quality_score=MIN_KALITE_SKORU, regime_filter=PIYASA_REJIM_FILTRESI,
+    min_value_score=MIN_UCUZLUK_SKORU, min_quality_score=MIN_KALITE_SKORU, regime_filter=PIYASA_REJIM_FILTRESI, universe_mode=EVREN,
     cash_yield=NAKIT_FAIZI, cash_yield_factor=NAKIT_FAIZ_ORANI)
 print("Seçili stratejiler:", secili)
 ''', True),
