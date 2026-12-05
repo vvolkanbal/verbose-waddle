@@ -2,5 +2,5 @@
 
 from bist.config import Settings, load_settings
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 __all__ = ["Settings", "load_settings", "__version__"]

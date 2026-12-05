@@ -306,3 +306,27 @@ def test_changelog_consistent():
     md = pathlib.Path(__file__).parents[1].joinpath("CHANGELOG.md").read_text(encoding="utf-8")
     assert md == changelog.to_markdown(), "CHANGELOG.md güncel değil: python tools/make_changelog.py"
     assert changelog.levels_table().max().max() <= 4
+
+
+def test_paper_variants_use_separate_files(tmp_path):
+    from bist import paper
+    s = Settings(data_dir=str(tmp_path))
+    a = paper.init_state(s, pd.Timestamp("2026-01-05"), 1, key="kirilim")
+    b = paper.init_state(s, pd.Timestamp("2026-02-05"), 2, key="ucuz_rejim")
+    assert a["baslangic"] != b["baslangic"]
+    names = {p.name for p in (tmp_path / "gunluk").iterdir()}
+    assert names == {"kagit_ayar.json", "kagit_ucuz_rejim_ayar.json"}
+    assert set(paper.VARIANTS) >= {"kirilim", "kirilim_hedefsiz", "ucuz_rejim"}
+    assert paper.VARIANTS["kirilim_hedefsiz"]["overrides"]["target_atr"] == 0
+
+
+def test_cheap_regime_strategy_reenters_after_exit():
+    ctx, _ = _synthetic_ctx()
+    sig = strategies.signals(ctx.indicators["AAA"], ["ucuz_rejim"])
+    t = backtest.run_trades(ctx.indicators, {"AAA": sig}, ctx.settings)
+    closed = t[t["status"] == "kapali"].reset_index(drop=True)
+    assert len(closed) > 3
+    # her yeni işlem, öncekinin çıkışından hemen sonraki gün sinyal verir
+    idx = ctx.indicators["AAA"].index
+    nxt = [idx[idx.get_loc(e) + 1] for e in closed["exit_date"].iloc[:-1]]
+    assert list(closed["signal_date"].iloc[1:]) == nxt

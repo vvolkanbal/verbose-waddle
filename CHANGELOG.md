@@ -23,7 +23,7 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 | Teknik sinyal | 2 | İşlevsel | Göstergeler birim testli. Rastgele giriş testine göre giriş sinyallerinin katkısı istatistiksel olarak anlamlı değil. | 0.3.0 |
 | Backtest | 3 | Doğrulanmış | İşlem kuralları birim testli; maliyet, kilit ve örneklem dışı ayrımı var. Hayatta kalma yanlılığı var. | 0.1.0 |
 | Sağlamlık testleri | 3 | Doğrulanmış | Altı yöntem birim testli. Hayatta kalma yanlılığı düzeltmesi geçmiş endeks listesi gerektirdiği için yok. | 0.3.0 |
-| İleriye dönük takip | 2 | İşlevsel | Çalışıyor ve birim testli; canlı piyasada henüz işlem birikmedi. | 0.2.0 |
+| İleriye dönük takip | 2 | İşlevsel | Üç portföy yan yana; canlı piyasada henüz işlem birikmedi. | 0.4.0 |
 | Kullanım ve raporlama | 3 | Doğrulanmış | Defter uçtan uca otomatik çalıştırılarak sınandı; sürüm notları ve seçilebilir yöntemler. | 0.3.0 |
 
 ### Sürümlere göre gelişim
@@ -34,8 +34,23 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 | 0.1.1 | 3 | 3 | 2 | 3 | 1 | 0 | 2 |
 | 0.2.0 | 3 | 3 | 2 | 3 | 1 | 2 | 2 |
 | 0.3.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
+| 0.4.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 
 ## Sürümler
+
+### 0.4.0 — Üç kâğıt portföy ve teknik sinyalsiz kıyas stratejisi (2026-12-05)
+**Eklenenler**
+- Kâğıt üzerinde takip üç bağımsız portföyle yan yana yürür: kırılım (4 ATR hedef), kırılım (hedefsiz), ucuz + rejim (hedefsiz, teknik sinyalsiz). Her biri ayrı seçilebilir ve kendi günlüğünü tutar.
+- Yeni kıyas stratejisi 'Ucuz + rejim': teknik sinyal kullanmadan, ucuz hisseye piyasa olumluyken girer; backtest defterinde seçilebilir. Günlük taramada varsayılan olarak kapalıdır.
+- Kâğıt portföylerin karşılaştırma tablosu; kapasite nedeniyle alınmayan sinyaller ayrıca sayılır.
+**Bulgular**
+- İşlem bazında (temel filtreli, örneklem dışı) kırılım, teknik sinyalsiz kurala göre belirgin iyi: ort. R 0,47'ye 0,12 (4 ATR hedef), 0,92'ye 0,26 (hedefsiz). Rastgele giriş testiyle birlikte okununca, kırılımın katkısı girişin günü değil, hangi hisse ve dönemde işlem açılacağının seçimi.
+- Temel filtre değer katıyor: teknik sinyalsiz kural filtresiz uygulandığında örneklem dışı endekse göre fazla getiri negatife dönüyor (hedefsizde +0,57'den -0,27'ye).
+- Portföy düzeyinde (2023'te sıfırdan başlayan portföy) hiçbir varyant XU100'ü geçmedi: yıllık kırılım %7-9, ucuz + rejim hedefsiz %17,8; XU100 %18,2. Kırılım portföyü sermayenin yalnız %17-22'sini kullanıyor.
+- Boşta bekleyen nakit faiz kazanmadığı için düşük doluluklu kırılım portföyü TL bazında olduğundan çok kötü görünüyor; nakit getirisi eklenmeden portföy kıyası adil değil.
+- Hedefsiz çıkış portföy düzeyinde dört karşılaştırmanın üçünde en büyük düşüşü azalttı ve Sharpe oranını artırdı; kırılımın 2023 sonrası portföyünde fark yok.
+**Yetenek seviyesi değişimi**
+- İleriye dönük takip: 2 (İşlevsel) — Üç portföy yan yana; canlı piyasada henüz işlem birikmedi.
 
 ### 0.3.0 — Sağlamlık testleri ve geliştirme tarihçesi (2026-12-05)
 **Eklenenler**
@@ -95,6 +110,6 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 
 ## Planlananlar
 
+- Boşta bekleyen nakde para piyasası getirisi (portföy kıyasının adil olması için öncelikli).
 - Hayatta kalma yanlılığı düzeltmesi (geçmiş BIST 100 bileşen listeleri).
-- Boşta bekleyen nakde para piyasası getirisi.
 - Temettü verimi ve holdinglerde net aktif değer iskontosu.

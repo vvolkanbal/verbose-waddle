@@ -59,7 +59,7 @@ class Settings:
     oos_start: str = "2023-01-01"  # örneklem dışı dönemin başlangıcı
 
     # --- Kâğıt üzerinde takip (ileriye dönük test) ---
-    paper_strategies: tuple = ("kirilim",)  # yalnız backtest'te eşiği geçen strateji
+    paper_variants: tuple = ("kirilim", "kirilim_hedefsiz", "ucuz_rejim")  # bkz. bist/paper.py VARIANTS
     paper_min_trades: int = 20  # bu sayıdan az kapanan işlemle değerlendirme yapılmaz
     paper_go_trades: int = 30  # gerçek paraya geçişi düşünmek için asgari işlem
     paper_go_profit_factor: float = 1.2
@@ -76,7 +76,7 @@ class Settings:
     def to_dict(self) -> dict:
         d = asdict(self)
         d["strategies"] = list(self.strategies)
-        d["paper_strategies"] = list(self.paper_strategies)
+        d["paper_variants"] = list(self.paper_variants)
         return d
 
 
@@ -91,11 +91,11 @@ def load_settings(data_dir: str | None = None, **overrides) -> Settings:
             stored = json.load(fh)
         valid = {f.name for f in fields(Settings)}
         stored = {k: v for k, v in stored.items() if k in valid and k != "data_dir"}
-        for k in ("strategies", "paper_strategies"):
+        for k in ("strategies", "paper_variants"):
             if k in stored:
                 stored[k] = tuple(stored[k])
         s = replace(s, **stored)
-    for k in ("strategies", "paper_strategies"):
+    for k in ("strategies", "paper_variants"):
         if k in overrides:
             overrides[k] = tuple(overrides[k])
     return replace(s, **overrides)

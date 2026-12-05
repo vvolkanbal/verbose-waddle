@@ -32,16 +32,26 @@ def geri_cekilme(d: pd.DataFrame) -> pd.Series:
     return uptrend & turn
 
 
+def ucuz_rejim(d: pd.DataFrame) -> pd.Series:
+    """Teknik sinyalsiz kıyas: her gün aday. Temel filtre ve piyasa rejimi uygulandığında
+    "ucuz hisse + olumlu piyasa" kuralına dönüşür; pozisyon kapanınca koşul sürüyorsa
+    ertesi gün yeniden girilir. Çıkışlar diğer stratejilerle aynıdır.
+    """
+    return d["atr14"].notna() & (d["atr14"] > 0)
+
+
 STRATEGIES = {
     "trend_donusu": trend_donusu,
     "kirilim": kirilim,
     "geri_cekilme": geri_cekilme,
+    "ucuz_rejim": ucuz_rejim,
 }
 
 STRATEGY_LABELS = {
     "trend_donusu": "Trend dönüşü",
     "kirilim": "Kırılım",
     "geri_cekilme": "Trendde geri çekilme",
+    "ucuz_rejim": "Ucuz + rejim (teknik sinyalsiz)",
 }
 
 

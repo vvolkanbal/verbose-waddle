@@ -131,44 +131,49 @@ fig = report.plot_equity(bt.portfolio["equity"], ctx.xu100, ctx.usdtry)
 ''', True),
     code('''
 #@title 8) Kâğıt üzerinde takip (gerçek para yok)
-#@markdown İlk çalıştırmada takip bugünden başlar; başlangıç tarihi ve sermaye Drive'a kaydedilir. Sonraki günlerde bu hücre sinyalleri ve açık pozisyonları backtest kurallarıyla günceller.
-KAGIT_TAKIP = True  #@param {type:"boolean"}
+#@markdown Seçilen her kâğıt portföy ilk çalıştırma gününden başlar; başlangıç tarihi ve sermaye Drive'a kaydedilir. Portföyler birbirinden bağımsızdır ve yan yana karşılaştırılır.
+KIRILIM_4ATR_HEDEF = True  #@param {type:"boolean"}
+KIRILIM_HEDEFSIZ = True  #@param {type:"boolean"}
+UCUZ_REJIM_HEDEFSIZ = True  #@param {type:"boolean"}
+#@markdown *Ucuz + rejim:* teknik sinyal kullanmaz; ucuz hisseleri piyasa olumluyken alır, iz süren stopla çıkar.
 KAGIT_SERMAYE_TL = 100000  #@param {type:"number"}
-#@markdown Sermaye yalnız ilk çalıştırmada (veya sıfırlamada) kullanılır.
+#@markdown Sermaye yalnız bir portföyün ilk çalıştırmasında (veya sıfırlamada) kullanılır.
 KAGIT_SIFIRLA = False  #@param {type:"boolean"}
-#@markdown **Sıfırla:** eski takip arşivlenir ve bugünden yeniden başlar. Bir kez çalıştırdıktan sonra işareti kaldırın.
-if not KAGIT_TAKIP:
-    print("Kâğıt üzerinde takip kapalı.")
+#@markdown **Sıfırla:** seçili portföylerin eski takibi arşivlenir ve bugünden yeniden başlar. Bir kez çalıştırdıktan sonra işareti kaldırın.
+AYRINTI_GOSTER = True  #@param {type:"boolean"}
+from bist import paper, report
+secili_portfoyler = [k for k, v in {"kirilim": KIRILIM_4ATR_HEDEF, "kirilim_hedefsiz": KIRILIM_HEDEFSIZ,
+                                    "ucuz_rejim": UCUZ_REJIM_HEDEFSIZ}.items() if v]
+kagitlar = [paper.track(ctx, k, capital=KAGIT_SERMAYE_TL, reset=KAGIT_SIFIRLA) for k in secili_portfoyler]
+if not kagitlar:
+    print("Kâğıt üzerinde takip kapalı (hiçbir portföy seçilmedi).")
 else:
-    from bist import paper, report
-    kagit = paper.track(ctx, capital=KAGIT_SERMAYE_TL, reset=KAGIT_SIFIRLA)
-    ozet = kagit.summary
-    display(Markdown(f"**Takip başlangıcı:** {ozet['baslangic']} · **Strateji:** {ozet['stratejiler']} · "
-                     f"**Portföy:** {ozet['guncel_deger_TL']:,.0f} TL ({ozet['getiri_%']:+.1f}%, XU100 {ozet['xu100_ayni_donem_%']:+.1f}%)"))
-    for n in kagit.notes:
+    for n in kagitlar[0].notes:
         print("Not:", n)
-    display(Markdown("### Yarın alınacaklar"))
-    if kagit.pending.empty:
-        print("Bugün kâğıt portföy için yeni sinyal yok.")
-    else:
-        display(kagit.pending.round(2))
-        display(Markdown("Giriş ertesi günün ağırlıklı ortalama fiyatından (AOF) varsayılır. Stop ve hedef, gerçek giriş fiyatına göre yarın kesinleşir."))
-    display(Markdown("### Açık pozisyonlar"))
-    if kagit.open.empty:
-        print("Açık pozisyon yok.")
-    else:
-        display(kagit.open.round(2))
-        display(Markdown("*guncel_stop*: yarın için geçerli stop (iz süren stop dahil). *kalan_gun*: süre sınırına kalan işlem günü."))
-    display(Markdown("### Kapanan işlemler"))
-    print("Henüz kapanan işlem yok.") if kagit.closed.empty else display(kagit.closed.round(2))
-    ev = kagit.evaluation
-    display(Markdown(f"### Değerlendirme: **{ev['status']}**\\n\\n{ev['text']}\\n\\n"
-                     f"Kıyas tabanı: backtest {ev['base_label']}, {ev['base_trades']} işlem. "
-                     "Yalnız sinyal günü kaydedilen (*zamanında*) işlemler sayılır."))
-    display(ev["table"].round(2))
-    if len(kagit.equity) > 1:
-        fig = report.plot_equity(kagit.equity, ctx.xu100, title="Kâğıt portföy (başlangıç = 100)")
-    print("Kâğıt takip raporu:", paper.save_report(ctx, kagit))
+    display(Markdown("### Kâğıt portföylerin karşılaştırması"))
+    display(paper.compare(kagitlar).round(2))
+    display(Markdown("*sayılan_kapanan*: sinyal günü kaydedilmiş (zamanında) ve kapanmış işlem sayısı. Değerlendirme en az 20 işlemden sonra anlamlıdır."))
+    for kagit in kagitlar:
+        print("Kâğıt takip raporu:", paper.save_report(ctx, kagit))
+        if not AYRINTI_GOSTER:
+            continue
+        display(Markdown(f"## {kagit.label}"))
+        display(Markdown("**Yarın alınacaklar**"))
+        if kagit.pending.empty:
+            print("Yeni alım yok.")
+        else:
+            display(kagit.pending.round(2))
+            display(Markdown("Giriş ertesi günün ağırlıklı ortalama fiyatından (AOF) varsayılır. Stop ve hedef, gerçek giriş fiyatına göre yarın kesinleşir."))
+        display(Markdown("**Açık pozisyonlar** (*guncel_stop*: yarın için geçerli stop)"))
+        print("Açık pozisyon yok.") if kagit.open.empty else display(kagit.open.round(2))
+        display(Markdown("**Kapanan işlemler**"))
+        print("Henüz kapanan işlem yok.") if kagit.closed.empty else display(kagit.closed.round(2))
+        ev = kagit.evaluation
+        display(Markdown(f"**Değerlendirme: {ev['status']}** — {ev['text']} "
+                         f"Kıyas tabanı: backtest {ev['base_label']}, {ev['base_trades']} işlem."))
+        display(ev["table"].round(2))
+        if len(kagit.equity) > 1:
+            fig = report.plot_equity(kagit.equity, ctx.xu100, title=f"{kagit.label} (başlangıç = 100)")
 ''', True),
     code('''
 #@title 9) Raporu Drive'a kaydet
@@ -194,9 +199,12 @@ Stratejileri ve parametreleri seçip geçmiş veride sınayın. Veri, günlük t
 TREND_DONUSU = True  #@param {type:"boolean"}
 KIRILIM = True  #@param {type:"boolean"}
 GERI_CEKILME = True  #@param {type:"boolean"}
+UCUZ_REJIM = False  #@param {type:"boolean"}
+#@markdown *Ucuz + rejim:* teknik sinyalsiz kıyas stratejisi; ucuz hisseye piyasa olumluyken girer.
 STOP_ATR = 2.0  #@param {type:"number"}
 IZ_STOP_ATR = 3.0  #@param {type:"number"}
 HEDEF_ATR = 4.0  #@param {type:"number"}
+#@markdown HEDEF_ATR = 0 ise hedef yoktur; çıkış yalnız stop, iz süren stop ve süre sınırıyla olur.
 AZAMI_GUN = 40  #@param {type:"integer"}
 BASLANGIC = "2016-01-01"  #@param {type:"string"}
 ORNEKLEM_DISI_BASLANGIC = "2023-01-01"  #@param {type:"string"}
@@ -208,7 +216,7 @@ KAYMA_YUZDE = 0.10  #@param {type:"number"}
 MIN_UCUZLUK_SKORU = 60  #@param {type:"slider", min:0, max:100, step:5}
 MIN_KALITE_SKORU = 50  #@param {type:"slider", min:0, max:100, step:5}
 PIYASA_REJIM_FILTRESI = True  #@param {type:"boolean"}
-secili = [k for k, v in {"trend_donusu": TREND_DONUSU, "kirilim": KIRILIM, "geri_cekilme": GERI_CEKILME}.items() if v]
+secili = [k for k, v in {"trend_donusu": TREND_DONUSU, "kirilim": KIRILIM, "geri_cekilme": GERI_CEKILME, "ucuz_rejim": UCUZ_REJIM}.items() if v]
 from bist import load_settings
 ayar = load_settings(
     VERI_KLASORU, strategies=secili, stop_atr=STOP_ATR, trail_atr=IZ_STOP_ATR, target_atr=HEDEF_ATR,

@@ -30,48 +30,65 @@ import pandas as pd
 from bist import backtest, strategies
 from bist.config import Settings
 
-LOG_FILE = ("gunluk", "kagit_gunlugu.csv")
-STATE_FILE = ("gunluk", "kagit_ayar.json")
 LOG_COLS = ["sinyal_tarihi", "kod", "strateji", "ilk_gorulme", "kayit", "sinyal_kapanis", "ucuzluk"]
 
 
+# Birbirinden bağımsız kâğıt portföyler. Her biri kendi başlangıç tarihi, sermayesi
+# ve günlüğüyle tutulur; yan yana karşılaştırılır.
+VARIANTS = {
+    "kirilim": {"label": "Kırılım (4 ATR hedef)", "strategies": ("kirilim",), "overrides": {"target_atr": 4.0}},
+    "kirilim_hedefsiz": {"label": "Kırılım (hedefsiz)", "strategies": ("kirilim",), "overrides": {"target_atr": 0.0}},
+    "ucuz_rejim": {"label": "Ucuz + rejim (hedefsiz, teknik sinyalsiz)", "strategies": ("ucuz_rejim",),
+                   "overrides": {"target_atr": 0.0}},
+}
+
+
+def _files(key: str) -> tuple[tuple, tuple]:
+    """(günlük, durum) dosya yolları. İlk portföy eski dosya adlarını korur."""
+    tag = "" if key == "kirilim" else f"_{key}"
+    return ("gunluk", f"kagit{tag}_gunlugu.csv"), ("gunluk", f"kagit{tag}_ayar.json")
+
+
 # ------------------------------------------------------------------ durum
-def load_state(s: Settings) -> dict | None:
-    path = s.path(*STATE_FILE)
+def load_state(s: Settings, key: str = "kirilim") -> dict | None:
+    path = s.path(*_files(key)[1])
     if not os.path.exists(path):
         return None
     with open(path, encoding="utf-8") as fh:
         return json.load(fh)
 
 
-def init_state(s: Settings, start: pd.Timestamp, capital: float, reset: bool = False) -> dict:
+def init_state(s: Settings, start: pd.Timestamp, capital: float, reset: bool = False,
+               key: str = "kirilim") -> dict:
     """Takibin başlangıç tarihini ve sermayesini kalıcı olarak kaydeder.
 
     Kayıt varsa ve reset istenmemişse mevcut kayıt döner (sonradan değişen form
     değerleri geçmiş sonuçları değiştirmesin diye).
     """
-    state = load_state(s)
+    log_file, state_file = _files(key)
+    state = load_state(s, key)
     if state is not None and not reset:
         return state
     os.makedirs(s.path("gunluk"), exist_ok=True)
     if reset:
         stamp = datetime.now().strftime("%Y%m%d_%H%M")
-        for parts in (LOG_FILE, STATE_FILE):
+        for parts in (log_file, state_file):
             p = s.path(*parts)
             if os.path.exists(p):
                 root, ext = os.path.splitext(p)
                 shutil.move(p, f"{root}_arsiv_{stamp}{ext}")
     state = {"baslangic": str(pd.Timestamp(start).date()), "sermaye": float(capital),
              "olusturma": datetime.now().strftime("%Y-%m-%d %H:%M"),
-             "stratejiler": list(s.paper_strategies)}
-    with open(s.path(*STATE_FILE), "w", encoding="utf-8") as fh:
+             "portfoy": key, "ad": VARIANTS.get(key, {}).get("label", key)}
+    with open(s.path(*state_file), "w", encoding="utf-8") as fh:
         json.dump(state, fh, ensure_ascii=False, indent=2)
     return state
 
 
-def update_log(s: Settings, trades: pd.DataFrame, last_date: pd.Timestamp, now: str | None = None) -> pd.DataFrame:
+def update_log(s: Settings, trades: pd.DataFrame, last_date: pd.Timestamp, now: str | None = None,
+               key: str = "kirilim") -> pd.DataFrame:
     """Yeni görülen sinyalleri günlüğe ekler; eski kayıtlara dokunmaz."""
-    path = s.path(*LOG_FILE)
+    path = s.path(*_files(key)[0])
     old = pd.read_csv(path, dtype={"sinyal_tarihi": str}) if os.path.exists(path) else pd.DataFrame(columns=LOG_COLS)
     seen = set(zip(old["sinyal_tarihi"].astype(str), old["kod"], old["strateji"]))
     now = now or datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -125,6 +142,8 @@ def verdict(n: int, mean_r: float, rng: tuple, pf: float, excess: float, s: Sett
 # ------------------------------------------------------------------ ana akış
 @dataclass
 class PaperResult:
+    key: str
+    label: str
     start: pd.Timestamp
     capital: float
     last_date: pd.Timestamp
@@ -144,15 +163,19 @@ def _paper_signals(ctx, names) -> dict:
     return {c: strategies.signals(d, names, regime) for c, d in ctx.indicators.items()}
 
 
-def track(ctx, start: str | None = None, capital: float | None = None, reset: bool = False) -> PaperResult:
-    """Kâğıt portföyü günceller. İlk çağrıda başlangıç son işlem günüdür."""
+def track(ctx, variant: str = "kirilim", start: str | None = None, capital: float | None = None,
+          reset: bool = False) -> PaperResult:
+    """Bir kâğıt portföyü günceller. İlk çağrıda başlangıç son işlem günüdür."""
     from bist.pipeline import cheap_map, value_priority  # döngüsel içe aktarmayı önle
 
-    s = ctx.settings
+    if variant not in VARIANTS:
+        raise ValueError(f"Bilinmeyen kâğıt portföy: {variant}. Seçenekler: {', '.join(VARIANTS)}")
+    spec = VARIANTS[variant]
+    s = ctx.settings.with_overrides(**spec["overrides"])
     last = ctx.last_date
-    state = init_state(s, pd.Timestamp(start) if start else last, capital or s.capital, reset=reset)
+    state = init_state(s, pd.Timestamp(start) if start else last, capital or s.capital, reset=reset, key=variant)
     p_start, p_cap = pd.Timestamp(state["baslangic"]), float(state["sermaye"])
-    names = tuple(state.get("stratejiler") or s.paper_strategies)
+    names = spec["strategies"]
     sp = s.with_overrides(backtest_start=str(p_start.date()), capital=p_cap)
     notes = []
     if p_start > last:
@@ -168,7 +191,7 @@ def track(ctx, start: str | None = None, capital: float | None = None, reset: bo
     trades["signal_close"] = [ctx.closes.at[d, c] if c in ctx.closes and d in ctx.closes.index else np.nan
                               for c, d in zip(trades["code"], trades["signal_date"])]
     trades["value_score"] = [prio.get((c, d), np.nan) for c, d in zip(trades["code"], trades["signal_date"])]
-    log = update_log(s, trades, last)
+    log = update_log(s, trades, last, key=variant)
     late = set(zip(log.loc[log["kayit"] == "sonradan", "sinyal_tarihi"].astype(str), log.loc[log["kayit"] == "sonradan", "kod"]))
     trades["kayit"] = ["sonradan" if (str(pd.Timestamp(d).date()), c) in late else "zamanında"
                        for c, d in zip(trades["code"], trades["signal_date"])]
@@ -243,6 +266,10 @@ def track(ctx, start: str | None = None, capital: float | None = None, reset: bo
                           "onerilen_lot": lot if not why else 0, "tutar_TL": (lot * close) if not why else 0,
                           "durum": "YARIN AL (AOF)" if not why else "alınmayacak: " + why})
     pend_df = pd.DataFrame(pend_rows)
+    n_not_taken = 0
+    if len(pend_df):
+        n_not_taken = int((pend_df["durum"] != "YARIN AL (AOF)").sum())
+        pend_df = pend_df[pend_df["durum"] == "YARIN AL (AOF)"].reset_index(drop=True)
 
     # özet
     b = ctx.xu100.reindex(eq.index).ffill() if len(eq) else pd.Series(dtype=float)
@@ -253,19 +280,20 @@ def track(ctx, start: str | None = None, capital: float | None = None, reset: bo
         "xu100_ayni_donem_%": 100 * (b.iloc[-1] / b.iloc[0] - 1) if len(b.dropna()) > 1 else 0.0,
         "en_buyuk_dusus_%": 100 * float((eq / eq.cummax() - 1).min()) if len(eq) else 0.0,
         "acik_pozisyon": len(open_df), "kapanan_islem": len(closed_df),
-        "yarin_alinacak": int((pend_df["durum"] == "YARIN AL (AOF)").sum()) if len(pend_df) else 0,
+        "yarin_alinacak": len(pend_df),
+        "kapasite_nedeniyle_alinmayan_sinyal": n_not_taken,
         "stratejiler": ", ".join(lbl(x) for x in names),
     }
-    if ctx.settings.regime_filter and len(ctx.regime) and not bool(ctx.regime.reindex([last]).fillna(False).iloc[0]):
+    if s.regime_filter and len(ctx.regime) and not bool(ctx.regime.reindex([last]).fillna(False).iloc[0]):
         notes.append("Piyasa rejimi olumsuz (XU100 200 günlük ortalamanın altında): yeni sinyal üretilmez, "
                      "açık pozisyonlar kurallarına göre izlenmeye devam eder.")
-    evaluation = evaluate(ctx, trades, names, p_start, cheap)
-    return PaperResult(p_start, p_cap, last, summary, pend_df, open_df, closed_df, skipped, evaluation, eq, log, notes)
+    evaluation = evaluate(ctx, trades, names, p_start, cheap, s)
+    return PaperResult(variant, spec["label"], p_start, p_cap, last, summary, pend_df, open_df, closed_df, skipped, evaluation, eq, log, notes)
 
 
-def evaluate(ctx, trades: pd.DataFrame, names, p_start: pd.Timestamp, cheap) -> dict:
+def evaluate(ctx, trades: pd.DataFrame, names, p_start: pd.Timestamp, cheap, s: Settings | None = None) -> dict:
     """Gerçekleşen (bağımsız) işlemleri backtest beklentisiyle karşılaştırır."""
-    s = ctx.settings
+    s = s or ctx.settings
     sigs = _paper_signals(ctx, names)
     hist = backtest.run_trades(ctx.indicators, sigs, s, cheap=cheap, bench=ctx.xu100)
     hist = hist[(hist["status"] == "kapali") & (hist["signal_date"] < p_start)]
@@ -300,7 +328,8 @@ def evaluate(ctx, trades: pd.DataFrame, names, p_start: pd.Timestamp, cheap) -> 
 # ------------------------------------------------------------------ çıktı
 def save_report(ctx, res: PaperResult) -> str:
     os.makedirs(ctx.settings.path("raporlar"), exist_ok=True)
-    out = ctx.settings.path("raporlar", f"kagit_takip_{res.last_date.date()}.xlsx")
+    tag = "" if res.key == "kirilim" else f"_{res.key}"
+    out = ctx.settings.path("raporlar", f"kagit_takip{tag}_{res.last_date.date()}.xlsx")
     with pd.ExcelWriter(out, engine="openpyxl") as xw:
         pd.Series(res.summary).to_frame("değer").to_excel(xw, sheet_name="Özet")
         res.pending.to_excel(xw, sheet_name="Yarın alınacak", index=False)
@@ -314,3 +343,17 @@ def save_report(ctx, res: PaperResult) -> str:
             res.equity.rename("portföy_TL").to_frame().to_excel(xw, sheet_name="Portföy değeri")
         res.log.to_excel(xw, sheet_name="Sinyal günlüğü", index=False)
     return out
+
+
+def compare(results: list[PaperResult]) -> pd.DataFrame:
+    """Kâğıt portföylerin yan yana özeti."""
+    rows = []
+    for r in results:
+        t = r.evaluation["table"].set_index("olcut")["kagit_takip"]
+        rows.append({"portföy": r.label, "başlangıç": r.summary["baslangic"],
+                     "değer_TL": r.summary["guncel_deger_TL"], "getiri_%": r.summary["getiri_%"],
+                     "xu100_%": r.summary["xu100_ayni_donem_%"], "maks_düşüş_%": r.summary["en_buyuk_dusus_%"],
+                     "açık": r.summary["acik_pozisyon"], "yarın_al": r.summary["yarin_alinacak"],
+                     "sayılan_kapanan": r.evaluation["counted"], "ort_R": t.get("Ort. R"),
+                     "kâr_faktörü": t.get("Kâr faktörü"), "durum": r.evaluation["status"]})
+    return pd.DataFrame(rows)

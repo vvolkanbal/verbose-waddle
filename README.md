@@ -4,7 +4,7 @@ BIST 100 hisselerini temel verilere göre ucuzluk sırasına koyar. Ucuz bulunan
 
 > **Uyarı:** Bu araç karar desteğidir, yatırım tavsiyesi değildir. Geçmiş performans gelecek getiriyi garanti etmez. Kişisel kullanım içindir.
 
-**Sürüm 0.3.0** · Neyin eklendiği ve her yeteneğin hangi seviyede olduğu: [Geliştirme tarihçesi](CHANGELOG.md)
+**Sürüm 0.4.0** · Neyin eklendiği ve her yeteneğin hangi seviyede olduğu: [Geliştirme tarihçesi](CHANGELOG.md)
 
 ## Hızlı başlangıç (Google Colab)
 
@@ -61,6 +61,7 @@ Parametreler önceden sabitlenmiştir; geçmiş veriye göre ayarlanmamıştır.
 | Trend dönüşü | EMA20, EMA50'yi yukarı keser; kapanış EMA20 üstünde; hacim 20 günlük ortalamanın üstünde |
 | Kırılım | Kapanış önceki 55 günün zirvesini ilk kez aşar; hacim ortalamanın 1,5 katı; ADX ≥ 20 |
 | Trendde geri çekilme | Fiyat ve SMA50, SMA200 üstünde; RSI(14) 40'ın altından yukarı döner |
+| Ucuz + rejim (kıyas) | Teknik koşul yok: temel filtre ve piyasa rejimi uygunsa girilir, pozisyon kapanınca koşul sürüyorsa yeniden girilir. Günlük taramada kapalı, backtest'te seçilebilir |
 
 **Piyasa rejimi filtresi:** XU100 200 günlük ortalamasının altındayken yeni sinyal üretilmez. Ayarlardan kapatılabilir.
 
@@ -80,7 +81,10 @@ Parametreler önceden sabitlenmiştir; geçmiş veriye göre ayarlanmamıştır.
 Backtest geçmişe bakar ve aşırı uyum riski taşır. Gerçek parayla başlamadan önce yöntemin canlı piyasada da işlediğini görmek için günlük tarama defterinin 8. adımı bir kâğıt portföy tutar.
 
 - **Başlangıç:** İlk çalıştırma günü. Başlangıç tarihi ve sermaye Drive'daki `gunluk/kagit_ayar.json` dosyasına kaydedilir; sonradan form değerleri değişse de geçmiş sonuçlar değişmez. *Sıfırla* seçeneği eski takibi arşivleyip yeniden başlatır.
-- **Strateji:** Varsayılan olarak yalnız *Kırılım* (backtest'te örneklem dışı dönemde eşiği geçen tek strateji). Ayarlardaki `paper_strategies` ile değiştirilebilir.
+- **Portföyler:** Üç bağımsız kâğıt portföy yan yana izlenir; her biri ayrı seçilebilir:
+  - *Kırılım (4 ATR hedef)*: varsayılan kurallar.
+  - *Kırılım (hedefsiz)*: çıkış yalnız stop, iz süren stop ve süre sınırıyla. Sağlamlık testlerinde daha iyi sonuç verdi; canlı veride doğrulanması için ayrı izlenir.
+  - *Ucuz + rejim (hedefsiz)*: teknik sinyal kullanmaz; temel filtreden geçen hisseye piyasa olumluyken girer. Teknik sinyalin katkısını ölçmek için kıyas portföyüdür.
 - **Kurallar:** Sinyaller temel filtre, piyasa rejimi, giriş, stop, iz süren stop, hedef, süre sınırı ve portföy sınırları dahil backtest ile aynı kodla simüle edilir.
 - **Günlük çıktı:** Yarın alınacak hisseler ve önerilen lot, açık pozisyonlar ve yarınki stop seviyeleri, kapanan işlemler, portföy değeri ve XU100 kıyası. Excel raporu `raporlar/kagit_takip_<tarih>.xlsx` dosyasına yazılır.
 - **Dürüstlük kaydı:** Her sinyalin ilk görüldüğü an `gunluk/kagit_gunlugu.csv` dosyasına yazılır. Defter sinyal günü çalıştırılmadıysa sinyal *sonradan* diye işaretlenir ve değerlendirmeye katılmaz.
