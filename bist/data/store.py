@@ -2,6 +2,8 @@
 
 <data_dir>/
     veri/evren.parquet            BIST 100 listesi, model grubu, sektör
+    veri/genis_evren.parquet      BIST Tüm listesi (zamanında evren için)
+    veri/uyelik.parquet           çeyreklik zamanında BIST 100 benzeri üyelik
     veri/gunluk/<KOD>.parquet     günlük piyasa verisi
     veri/mali/<KOD>.parquet       mali tablolar (uzun format)
     raporlar/                     tarih damgalı Excel raporları
@@ -33,6 +35,24 @@ class Store:
 
     def universe_path(self) -> str:
         return self.s.path("veri", "evren.parquet")
+
+    def broad_universe_path(self) -> str:
+        return self.s.path("veri", "genis_evren.parquet")
+
+    def membership_path(self) -> str:
+        return self.s.path("veri", "uyelik.parquet")
+
+    def broad_universe(self) -> pd.DataFrame | None:
+        return self._read(self.broad_universe_path())
+
+    def membership(self) -> pd.DataFrame | None:
+        return self._read(self.membership_path())
+
+    def save_broad_universe(self, df: pd.DataFrame) -> None:
+        df.to_parquet(self.broad_universe_path(), index=False)
+
+    def save_membership(self, df: pd.DataFrame) -> None:
+        df.to_parquet(self.membership_path(), index=False)
 
     # okuma
     @staticmethod

@@ -22,7 +22,7 @@ concurrency:
 jobs:
   tarama:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180  # geniş evrenin ilk indirmesi uzun sürer; sonraki günler ~10-15 dk
     steps:
       - name: Kodu al
         uses: actions/checkout@v4

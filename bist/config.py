@@ -35,6 +35,15 @@ class Settings:
     min_quality_score: float = 50.0  # asgari kalite skoru (0-100)
     require_positive_earnings: bool = True
 
+    # --- Evren ---
+    # "zamaninda": backtest her çeyrek o tarihteki likiditeye göre tahmin edilen BIST 100
+    # benzeri listeyle yapılır (hayatta kalma yanlılığını azaltır; ~575 hissenin günlük
+    # verisi indirilir). "guncel": yalnız bugünkü BIST 100 listesi.
+    universe_mode: str = "zamaninda"
+    pit_size: int = 100
+    pit_lookback_days: int = 63
+    pit_min_history_days: int = 250
+
     # --- Teknik analiz ---
     strategies: tuple = ("trend_donusu", "kirilim", "geri_cekilme")
     regime_filter: bool = True  # XU100 200 günlük ortalamanın altındaysa sinyal yok

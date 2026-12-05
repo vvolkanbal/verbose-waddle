@@ -8,7 +8,7 @@ from datetime import date, timedelta
 import pandas as pd
 
 from bist.config import Settings
-from bist.data import isyatirim, universe
+from bist.data import isyatirim, membership, universe
 from bist.data.http import Fetcher
 from bist.data.store import Store
 
@@ -24,6 +24,11 @@ def update_universe(store: Store, fetcher: Fetcher, log=print) -> pd.DataFrame:
     if len(uni) < 90:
         raise RuntimeError(f"BIST 100 listesi eksik geldi ({len(uni)} hisse).")
     store.save_universe(uni)
+    broad = universe.build_universe(members, sectors, index_code="XUTUM")
+    if len(broad) >= 300:
+        store.save_broad_universe(broad)
+    else:
+        log(f"  Uyarı: BIST Tüm listesi eksik geldi ({len(broad)} hisse); geniş evren güncellenmedi.")
     return uni
 
 
@@ -85,9 +90,31 @@ def update_all(settings: Settings, statements: bool = True, codes: list[str] | N
     t0 = time.time()
     log("Evren güncelleniyor (Borsa İstanbul bileşen listesi)...")
     uni = update_universe(store, fetcher, log)
-    codes = codes or uni["code"].tolist()
-    log(f"  {len(uni)} hisse. Günlük veri ve mali tablolar güncelleniyor...")
     errors: dict[str, str] = {}
+    explicit = codes is not None
+    codes = codes or uni["code"].tolist()
+    broad = store.broad_universe()
+    if not explicit and settings.universe_mode == "zamaninda" and broad is not None:
+        extra = sorted(set(broad["code"]) - set(codes))
+        log(f"  Zamanında evren: {len(extra)} ek hissenin günlük verisi güncelleniyor (ilk seferde uzun sürer)...")
+        for i, code in enumerate(extra, start=1):
+            try:
+                update_daily(store, fetcher, code, settings)
+            except Exception as exc:
+                errors[code] = str(exc)
+            if i % 50 == 0 or i == len(extra):
+                log(f"  {i}/{len(extra)} ek hisse ({time.time() - t0:.0f} sn)")
+        daily_all = store.all_daily(sorted(set(broad["code"]) | set(codes)))
+        mem = membership.estimate_membership(daily_all, uni["code"].tolist(), settings.backtest_start,
+                                             settings.pit_size, settings.pit_lookback_days,
+                                             settings.pit_min_history_days)
+        store.save_membership(mem)
+        ov = membership.overlap_report(mem, daily_all, uni["code"].tolist(), settings.pit_size,
+                                       settings.pit_lookback_days, settings.pit_min_history_days)
+        log(f"  Üyelik tahmini: {mem['date'].nunique()} çeyrek, toplam {mem['code'].nunique()} farklı hisse. "
+            f"Yöntemin bugünkü resmî listeyle örtüşmesi: {ov.get('ortusen')}/{ov.get('resmi')}.")
+        codes = sorted(set(codes) | set(mem["code"]))
+    log(f"  {len(codes)} hisse. Günlük veri ve mali tablolar güncelleniyor...")
     for i, code in enumerate(codes, start=1):
         try:
             update_daily(store, fetcher, code, settings)

@@ -12,6 +12,7 @@ import pandas as pd
 
 from bist import backtest, fundamental, rates, strategies, technical
 from bist.config import Settings
+from bist.data import membership as membership_mod
 from bist.data.store import Store
 
 
@@ -30,6 +31,12 @@ class Context:
     usdtry: pd.Series
     warnings: list = field(default_factory=list)
     cash_rate: pd.Series | None = None  # günlük yıllık politika faizi (ondalık)
+    membership: pd.DataFrame | None = None  # zamanında evren üyeliği (çeyreklik)
+
+    @property
+    def current_codes(self) -> set:
+        u = self.universe
+        return set(u.loc[u["current"], "code"]) if "current" in u else set(u["code"])
 
     @property
     def last_date(self) -> pd.Timestamp:
@@ -44,8 +51,24 @@ def _market_series(daily: dict, col: str) -> pd.Series:
 def build_context(s: Settings, log=print) -> Context:
     store = Store(s)
     uni = store.universe()
+    uni["current"] = True
+    mem = store.membership() if s.universe_mode == "zamaninda" else None
+    member = None
+    if mem is not None and not mem.empty:
+        broad = store.broad_universe()
+        extra = sorted(set(mem["code"]) - set(uni["code"]))
+        if broad is not None and extra:
+            add = broad[broad["code"].isin(extra)].copy()
+            add["current"] = False
+            uni = pd.concat([uni, add], ignore_index=True)
+        log(f"Zamanında evren: {mem['date'].nunique()} çeyrek, {mem['code'].nunique()} farklı hisse "
+            f"(bugünkü BIST 100 dışında {len(extra)}).")
+    elif s.universe_mode == "zamaninda":
+        log("Uyarı: zamanında evren üyeliği yok; bugünkü BIST 100 listesi kullanılıyor (veri güncellemesi gerekli).")
     codes = uni["code"].tolist()
     daily = store.all_daily(codes)
+    if mem is not None and not mem.empty:
+        member = {c: membership_mod.daily_mask(mem, c, d.index) for c, d in daily.items()}
     stm = store.all_statements(codes)
     log(f"Veri: {len(daily)} hissenin günlük verisi, {stm['code'].nunique() if not stm.empty else 0} hissenin mali tablosu.")
     xu100 = _market_series(daily, "xu100")
@@ -58,10 +81,14 @@ def build_context(s: Settings, log=print) -> Context:
             continue
         ind[code] = technical.add_indicators(d)
         sigs[code] = strategies.signals(ind[code], s.strategies, regime)
+        if member is not None:
+            sigs[code] = sigs[code].mul(member[code].reindex(sigs[code].index).fillna(False), axis=0).astype(bool)
     fund = fundamental.build_fundamentals(stm, daily, s)
-    panel = fundamental.daily_panel(fund, daily, uni, s)
+    panel = fundamental.daily_panel(fund, daily, uni, s, member)
     closes = pd.DataFrame({c: d["close"] for c, d in ind.items()}).sort_index()
-    warnings = data_quality(daily, stm, closes.index.max())
+    cur = set(uni.loc[uni["current"], "code"])
+    warnings = data_quality({c: d for c, d in daily.items() if c in cur}, stm[stm["code"].isin(cur)] if not stm.empty else stm,
+                            closes.index.max())
     cash_rate = rates.policy_rate(closes.index, s.data_dir)
     w = rates.stale_warning(closes.index.max(), s.data_dir)
     if w:
@@ -69,7 +96,7 @@ def build_context(s: Settings, log=print) -> Context:
     for w in warnings[:10]:
         log("  Uyarı: " + w)
     return Context(s, uni, daily, ind, regime if regime is not None else pd.Series(dtype=bool),
-                   sigs, fund, panel, closes, xu100, usd, warnings, cash_rate)
+                   sigs, fund, panel, closes, xu100, usd, warnings, cash_rate, mem)
 
 
 def data_quality(daily: dict, stm: pd.DataFrame, last: pd.Timestamp) -> list[str]:
@@ -152,12 +179,13 @@ def daily_scan(ctx: Context, bt: BacktestResult | None = None) -> dict:
     """Son işlem günü için ucuz hisse listesi ve al sinyalleri."""
     s = ctx.settings
     last = ctx.last_date
-    ranking = fundamental.latest_ranking(ctx.panel, ctx.universe)
+    cur = ctx.current_codes
+    ranking = fundamental.latest_ranking(ctx.panel[ctx.panel["code"].isin(cur)], ctx.universe)
     cheap_codes = set(ranking.loc[ranking["is_cheap"], "code"])
     summary = strategy_summary(bt) if bt is not None else None
     rows = []
     for code, sg in ctx.signals.items():
-        if last not in sg.index:
+        if code not in cur or last not in sg.index:
             continue
         today = sg.loc[last]
         fired = [k for k, v in today.items() if v]
@@ -199,7 +227,7 @@ def signals_ignoring_regime(ctx: Context, ranking: pd.DataFrame) -> pd.DataFrame
     r = ranking.set_index("code")
     rows = []
     for code, d in ctx.indicators.items():
-        if last not in d.index:
+        if code not in r.index or last not in d.index:
             continue
         sg = strategies.signals(d.iloc[-260:], ctx.settings.strategies, None)
         if last not in sg.index:

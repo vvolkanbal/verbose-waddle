@@ -218,8 +218,12 @@ DAILY_FUND_COLS = ["stmt_group", "net_income_ttm", "revenue_ttm", "ebitda_ttm", 
 
 
 def daily_panel(fund: pd.DataFrame, daily: dict[str, pd.DataFrame], universe: pd.DataFrame,
-                s: Settings) -> pd.DataFrame:
-    """Her hisse ve gün için çarpanlar, ucuzluk ve kalite skorları (uzun format)."""
+                s: Settings, member: dict[str, pd.Series] | None = None) -> pd.DataFrame:
+    """Her hisse ve gün için çarpanlar, ucuzluk ve kalite skorları (uzun format).
+
+    member verilirse yalnız hissenin evrende olduğu günler tutulur; böylece ucuzluk
+    sıralaması her gün o günkü evren içinde yapılır.
+    """
     groups = universe.set_index("code")["group"].to_dict()
     frames = []
     for code, d in daily.items():
@@ -233,6 +237,11 @@ def daily_panel(fund: pd.DataFrame, daily: dict[str, pd.DataFrame], universe: pd
                           left_on="date", right_on="available", direction="backward")
         m["code"] = code
         m["group"] = groups[code]
+        if member is not None:
+            mk = member.get(code)
+            if mk is None:
+                continue
+            m = m[mk.reindex(pd.DatetimeIndex(m["date"])).fillna(False).to_numpy()]
         frames.append(m)
     if not frames:
         return pd.DataFrame()
