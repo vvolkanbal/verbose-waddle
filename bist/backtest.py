@@ -156,11 +156,17 @@ def add_benchmark(df: pd.DataFrame, bench: pd.Series) -> None:
     b = bench.sort_index().dropna()
     if b.empty:
         return
-    end = df["exit_date"].fillna(b.index[-1])
-    b_in = b.reindex(b.index.union(df["entry_date"].dropna())).ffill()
-    b_out = b.reindex(b.index.union(end.dropna())).ffill()
-    start_v = b_in.reindex(df["entry_date"]).to_numpy()
-    end_v = b_out.reindex(end).to_numpy()
+    b = b[~b.index.duplicated(keep="last")]
+    idx, vals = b.index.to_numpy(), b.to_numpy(float)
+
+    def asof(dates: pd.Series) -> np.ndarray:
+        d = pd.to_datetime(dates).to_numpy()
+        pos = np.searchsorted(idx, d, side="right") - 1
+        out = np.where(pos >= 0, vals[np.clip(pos, 0, None)], np.nan)
+        return np.where(pd.isna(d), np.nan, out)
+
+    start_v = asof(df["entry_date"])
+    end_v = asof(df["exit_date"].fillna(b.index[-1]))
     df["xu100_ret"] = end_v / start_v - 1
     df["excess"] = df["ret"] - df["xu100_ret"]
 
