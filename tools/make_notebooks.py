@@ -251,7 +251,7 @@ fig = report.plot_equity(bt.portfolio["equity"], ctx.xu100, ctx.usdtry)
 #@title 6) İşlem listesi ve çıkış nedenleri
 t = bt.trades_filtered
 display(t[t["status"] == "kapali"].groupby(["strategy", "reason"]).size().unstack(fill_value=0))
-display(t.tail(30).round(3))
+display(t.tail(30).round(dict.fromkeys(t.select_dtypes("number").columns, 3)))
 ''', True),
     code('''
 #@title 7) Sağlamlık testleri (seçilebilir)
