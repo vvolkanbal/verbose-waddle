@@ -1,0 +1,100 @@
+# Geliştirme tarihçesi
+
+Bu dosya `bist/changelog.py` dosyasından üretilir; elle düzenlemeyin.
+
+## Yetenek seviyeleri
+
+Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
+
+| Seviye | Ad | Ölçüt |
+|---|---|---|
+| 0 | Yok | Bu yetenek yok. |
+| 1 | Başlangıç | Kısmen var; önemli parçaları eksik. |
+| 2 | İşlevsel | Çalışıyor ve günlük kullanıma uygun; bağımsız doğrulaması yapılmadı. |
+| 3 | Doğrulanmış | Birim testleri ve/veya bağımsız kaynakla karşılaştırma ile sınandı. |
+| 4 | İleri | Doğrulanmış; ayrıca bilinen yanlılıklar (ör. hayatta kalma) giderilmiş. |
+
+### Güncel durum
+
+| Alan | Seviye | Seviye adı | Gerekçe | Son değişim |
+|---|---|---|---|---|
+| Veri | 3 | Doğrulanmış | Çarpanlar İş Yatırım'ın yayımladıklarıyla karşılaştırıldı: medyan sapma F/K %0,3, PD/DD %2,7. | 0.1.0 |
+| Temel analiz | 3 | Doğrulanmış | Banka düzeltmesiyle dört çarpan tüm gruplarda İş Yatırım ile tutarlı. | 0.1.1 |
+| Teknik sinyal | 2 | İşlevsel | Göstergeler birim testli. Rastgele giriş testine göre giriş sinyallerinin katkısı istatistiksel olarak anlamlı değil. | 0.3.0 |
+| Backtest | 3 | Doğrulanmış | İşlem kuralları birim testli; maliyet, kilit ve örneklem dışı ayrımı var. Hayatta kalma yanlılığı var. | 0.1.0 |
+| Sağlamlık testleri | 3 | Doğrulanmış | Altı yöntem birim testli. Hayatta kalma yanlılığı düzeltmesi geçmiş endeks listesi gerektirdiği için yok. | 0.3.0 |
+| İleriye dönük takip | 2 | İşlevsel | Çalışıyor ve birim testli; canlı piyasada henüz işlem birikmedi. | 0.2.0 |
+| Kullanım ve raporlama | 3 | Doğrulanmış | Defter uçtan uca otomatik çalıştırılarak sınandı; sürüm notları ve seçilebilir yöntemler. | 0.3.0 |
+
+### Sürümlere göre gelişim
+
+| Sürüm | Veri | Temel analiz | Teknik sinyal | Backtest | Sağlamlık testleri | İleriye dönük takip | Kullanım ve raporlama |
+|---|---|---|---|---|---|---|---|
+| 0.1.0 | 3 | 2 | 2 | 3 | 1 | 0 | 2 |
+| 0.1.1 | 3 | 3 | 2 | 3 | 1 | 0 | 2 |
+| 0.2.0 | 3 | 3 | 2 | 3 | 1 | 2 | 2 |
+| 0.3.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
+
+## Sürümler
+
+### 0.3.0 — Sağlamlık testleri ve geliştirme tarihçesi (2026-12-05)
+**Eklenenler**
+- Backtest defterinde seçilebilir altı sağlamlık testi: rastgele giriş kıyası, bootstrap güven aralığı, parametre duyarlılığı, maliyet stres testi, yürüyen pencere testi, dönem ve piyasa yönü kırılımı.
+- Çoklu deneme düzeltmesi (Holm) rastgele giriş testine eklendi.
+- Geliştirme tarihçesi ve yetenek seviyeleri; defterlerin başında gösterilir.
+- Kâğıt üzerinde takip günlük tarama defterinde açılıp kapatılabilir.
+**Bulgular**
+- Rastgele giriş kıyası: aynı hisse, aynı yıl ve aynı uygunluk günlerinde rastgele girişler, kırılım sinyaline yakın sonuç verdi (ort. R tüm dönem 0,45'e 0,45; örneklem dışı 0,47'ye 0,38; düzeltilmiş p 0,74). Getirinin büyük kısmı giriş sinyalinden değil, temel filtre, piyasa rejimi ve çıkış kurallarından geliyor.
+- Trendde geri çekilme rastgele girişten kötü; trend dönüşü örneklem dışında rastgeleden iyi değil.
+- Parametre duyarlılığı: kırılımda 16 stop/hedef kombinasyonunun tamamında kâr faktörü 1'in üstünde; sonuç parametreye bağlı değil.
+- Hedefsiz çıkış (yalnız iz süren stop) üç stratejide de daha yüksek kâr faktörü verdi; yürüyen pencere testi de her yıl hedefsiz çıkışı seçti. Varsayılan 4 ATR hedef kazançları erken kesiyor olabilir.
+- Maliyet 2 katında kırılım kârlı kalıyor (örneklem dışı PF 1,67); diğer iki strateji başa baş.
+**Yetenek seviyesi değişimi**
+- Teknik sinyal: 2 (İşlevsel) — Göstergeler birim testli. Rastgele giriş testine göre giriş sinyallerinin katkısı istatistiksel olarak anlamlı değil.
+- Sağlamlık testleri: 3 (Doğrulanmış) — Altı yöntem birim testli. Hayatta kalma yanlılığı düzeltmesi geçmiş endeks listesi gerektirdiği için yok.
+- Kullanım ve raporlama: 3 (Doğrulanmış) — Defter uçtan uca otomatik çalıştırılarak sınandı; sürüm notları ve seçilebilir yöntemler.
+
+### 0.2.0 — Kâğıt üzerinde takip (2026-12-05)
+**Eklenenler**
+- Günlük tarama defterine kâğıt portföy: ilk çalıştırma gününden itibaren kırılım sinyalleri backtest kurallarıyla izlenir.
+- Yarın alınacaklar ve önerilen lot, açık pozisyonlar ve yarınki stop, kapanan işlemler, XU100 kıyası.
+- Dürüstlük kaydı: sinyal günü kaydedilmeyen işlemler 'sonradan' işaretlenir ve değerlendirmeye katılmaz.
+- Backtest beklentisiyle karşılaştırma ve dört durumlu karar: yetersiz örnek, beklentinin altında, uyumlu, geçiş ölçütleri sağlandı.
+**Yetenek seviyesi değişimi**
+- İleriye dönük takip: 2 (İşlevsel) — Çalışıyor ve birim testli; canlı piyasada henüz işlem birikmedi.
+
+### 0.1.1 — Banka hesapları ve endeks kıyası düzeltmeleri (2026-12-05)
+**Eklenenler**
+- Rejim olumsuzken, filtre olmasaydı oluşacak sinyaller bilgi amaçlı gösterilir.
+**Düzeltmeler**
+- Bankalarda kâr ve özsermaye ana ortaklık payıyla hesaplanır (ör. ISCTR F/K 3,3 yerine 4,5; İş Yatırım 4,6).
+- Endeks getirisi eşlemesi tekrarlı tarihlerde hata veriyordu.
+- Dört dönemden az isteklerde eksik gelen son çeyrek mali tabloları artık indirilir.
+**Yetenek seviyesi değişimi**
+- Temel analiz: 3 (Doğrulanmış) — Banka düzeltmesiyle dört çarpan tüm gruplarda İş Yatırım ile tutarlı.
+
+### 0.1.0 — İlk çalışan sürüm (2026-12-05)
+**Eklenenler**
+- BIST 100 listesi ve banka, sigorta, holding, GYO grupları Borsa İstanbul'dan otomatik alınır.
+- İş Yatırım'dan 2014'ten bugüne günlük fiyat, hacim, piyasa değeri ve çeyreklik mali tablolar; artımlı güncelleme.
+- TTM hesaplı F/K, PD/DD, FD/FAVÖK, FD/Satış; grup içi ve kendi geçmişine göre ucuzluk skoru; kalite skoru.
+- Geleceğe bakmama: bilanço, dönem sonundan 60/75/130 gün sonra kullanılabilir sayılır.
+- Üç teknik strateji (trend dönüşü, kırılım, trendde geri çekilme) ve XU100 200 günlük ortalama rejim filtresi.
+- Backtest: ertesi gün AOF'tan giriş, ATR stop, iz süren stop, hedef, süre sınırı, tavan/taban kilidi, maliyetler.
+- Örneklem içi (2016-2022) / dışı (2023+) ayrımı, endekse göre fazla getiri, temel filtreli/filtresiz kıyas.
+- Sınırlı sermayeli portföy simülasyonu; TL, XU100 ve USD bazında karşılaştırma.
+- Google Colab defterleri (günlük tarama, backtest), Excel raporu, sinyal günlüğü.
+**Yetenek seviyesi değişimi**
+- Veri: 3 (Doğrulanmış) — Çarpanlar İş Yatırım'ın yayımladıklarıyla karşılaştırıldı: medyan sapma F/K %0,3, PD/DD %2,7.
+- Temel analiz: 2 (İşlevsel) — Sanayi şirketlerinde doğru; bankalarda F/K, azınlık payı nedeniyle sapıyordu.
+- Teknik sinyal: 2 (İşlevsel) — Göstergeler birim testli; strateji parametreleri önceden sabit, sinyal değeri henüz sınanmadı.
+- Backtest: 3 (Doğrulanmış) — İşlem kuralları birim testli; maliyet, kilit ve örneklem dışı ayrımı var. Hayatta kalma yanlılığı var.
+- Sağlamlık testleri: 1 (Başlangıç) — Yalnız örneklem içi/dışı ayrımı ve filtreli/filtresiz kıyas.
+- İleriye dönük takip: 0 (Yok) — Yok.
+- Kullanım ve raporlama: 2 (İşlevsel) — Colab defterleri ve Excel raporu.
+
+## Planlananlar
+
+- Hayatta kalma yanlılığı düzeltmesi (geçmiş BIST 100 bileşen listeleri).
+- Boşta bekleyen nakde para piyasası getirisi.
+- Temettü verimi ve holdinglerde net aktif değer iskontosu.

@@ -4,6 +4,8 @@ BIST 100 hisselerini temel verilere göre ucuzluk sırasına koyar. Ucuz bulunan
 
 > **Uyarı:** Bu araç karar desteğidir, yatırım tavsiyesi değildir. Geçmiş performans gelecek getiriyi garanti etmez. Kişisel kullanım içindir.
 
+**Sürüm 0.3.0** · Neyin eklendiği ve her yeteneğin hangi seviyede olduğu: [Geliştirme tarihçesi](CHANGELOG.md)
+
 ## Hızlı başlangıç (Google Colab)
 
 | Defter | Ne zaman | Aç |
@@ -93,6 +95,20 @@ Backtest geçmişe bakar ve aşırı uyum riski taşır. Gerçek parayla başlam
 
 Piyasa rejimi olumsuzken yeni sinyal oluşmaz; bu dönemde kâğıt portföy boş kalabilir. Kırılım stratejisi temel filtreyle backtest'te yılda 1 ile 46 arasında (2016-2026 ortalaması 25 civarı) işlem üretti. Bu nedenle 20-30 işlemlik bir örneklem genellikle bir yıl kadar, olumsuz piyasa döneminde daha uzun sürer.
 
+### Sağlamlık testleri
+Backtest defterinin 7. adımında istenen testler işaretlenerek seçilir. Sonuçlar `raporlar/saglamlik_<tarih>.xlsx` dosyasına da yazılır.
+
+| Test | Sorduğu soru | Nasıl |
+|---|---|---|
+| Rastgele giriş kıyası | Sinyal, rastgele girişten iyi mi? | Her işlem için aynı hissede, aynı yılda, aynı uygunluk koşullarında rastgele gün seçilir ve aynı çıkış kurallarıyla simüle edilir. p değeri Holm yöntemiyle çoklu denemeye göre düzeltilir. |
+| Bootstrap güven aralığı | Sonuç şanstan ayırt edilebiliyor mu? | İşlemler 5000 kez yeniden örneklenir; ortalama R, isabet, kâr faktörü ve fazla getiri için %90 aralık. |
+| Parametre duyarlılığı | Sonuç parametre seçimine mi bağlı? | 4 stop × 4 hedef ATR çarpanı ızgarası. |
+| Maliyet stres testi | Gerçek işlem maliyetleri daha yüksekse? | Komisyon ve kayma 1, 2 ve 3 katı. |
+| Yürüyen pencere testi | Parametreler geçmişe bakarak seçilseydi? | Her yıl, yalnız o yıldan önce kapanan işlemlere göre en iyi kombinasyon seçilir ve o yıl uygulanır. |
+| Dönem ve piyasa yönü | Sonuç birkaç iyi yıldan mı geliyor? | Yıllara ve XU100'ün son 6 aylık yönüne göre kırılım. |
+
+Hayatta kalma yanlılığı düzeltmesi geçmiş BIST 100 bileşen listelerini gerektirdiği için henüz yoktur.
+
 ### Bilinen sınırlamalar
 - **Hayatta kalma yanlılığı:** Backtest bugünkü BIST 100 listesiyle yapılır; geçmişte endeksten çıkan hisseler dahil değildir. Bu, geçmiş sonuçları olduğundan iyi gösterebilir.
 - **Enflasyon muhasebesi (TMS 29):** 2023 sonrası tablolar enflasyona göre düzeltilmiştir. Yüksek enflasyon döneminde TTM toplamları ve yıllık kıyaslar tam tutarlı değildir.
@@ -139,5 +155,8 @@ pytest
 | `bist/backtest.py` | İşlem simülasyonu, istatistikler, portföy |
 | `bist/pipeline.py` | Uçtan uca akış, tarama, Excel raporu |
 | `bist/paper.py` | Kâğıt üzerinde takip ve backtest beklentisiyle karşılaştırma |
+| `bist/robustness.py` | Sağlamlık testleri |
+| `bist/changelog.py` | Geliştirme tarihçesi ve yetenek seviyeleri (CHANGELOG.md buradan üretilir) |
 | `tools/make_notebooks.py` | Colab defterlerini üretir |
+| `tools/make_changelog.py` | CHANGELOG.md dosyasını üretir |
 | `bist/config.py` | Tüm ayarlar ve varsayılanlar |

@@ -259,3 +259,50 @@ def test_notebook_cells_compile():
         for c in json.loads(p.read_text(encoding="utf-8"))["cells"]:
             if c["cell_type"] == "code":
                 compile("".join(c["source"]), f"{p.name}", "exec")
+
+
+# ------------------------------------------------------------------ sağlamlık
+def test_holm_adjustment():
+    from bist import robustness
+    p = pd.Series({"a": 0.01, "b": 0.04, "c": 0.03})
+    adj = robustness.holm(p)
+    assert adj["a"] == pytest.approx(0.03) and adj["c"] == pytest.approx(0.06) and adj["b"] == pytest.approx(0.06)
+
+
+def _synthetic_ctx(n=600, seed=1):
+    from types import SimpleNamespace
+    rng = np.random.default_rng(seed)
+    idx = pd.bdate_range("2016-01-01", periods=n)
+    close = 100 * np.exp(np.cumsum(rng.normal(0.0005, 0.02, n)))
+    d = pd.DataFrame({"close": close, "high": close * 1.01, "low": close * 0.99, "vwap": close,
+                      "volume": 1e6}, index=idx)
+    d = technical.add_indicators(d)
+    s = Settings(backtest_start="2016-06-01", oos_start="2017-06-01", regime_filter=False)
+    sig = pd.DataFrame({"kirilim": False}, index=idx)
+    sig.iloc[150::40, 0] = True
+    xu = pd.Series(close, index=idx)
+    ctx = SimpleNamespace(settings=s, indicators={"AAA": d}, signals={"AAA": sig}, regime=pd.Series(dtype=bool),
+                          xu100=xu, last_date=idx[-1])
+    trades = backtest.run_trades(ctx.indicators, ctx.signals, s, bench=xu)
+    return ctx, trades
+
+
+def test_random_entry_and_bootstrap_run():
+    from bist import robustness
+    ctx, trades = _synthetic_ctx()
+    r = robustness.random_entry(ctx, trades, cheap=None, sims=20)
+    tab = r.tables["Sinyal ve rastgele giriş karşılaştırması"]
+    assert len(tab) and tab["p_degeri"].between(0, 1).all()
+    b = robustness.bootstrap(ctx, trades, draws=500).tables["Güven aralıkları (%5 - %95)"]
+    row = b.iloc[0]
+    assert row["ort_R_alt"] <= row["ort_R"] <= row["ort_R_ust"]
+
+
+def test_changelog_consistent():
+    import pathlib
+    import bist
+    from bist import changelog
+    assert changelog.current_version() == bist.__version__
+    md = pathlib.Path(__file__).parents[1].joinpath("CHANGELOG.md").read_text(encoding="utf-8")
+    assert md == changelog.to_markdown(), "CHANGELOG.md güncel değil: python tools/make_changelog.py"
+    assert changelog.levels_table().max().max() <= 4

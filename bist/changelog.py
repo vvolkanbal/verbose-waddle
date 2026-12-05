@@ -1,0 +1,204 @@
+"""Geliştirme tarihçesi ve yetenek seviyeleri.
+
+Tek kaynak budur: ``CHANGELOG.md`` bu dosyadan üretilir (``python tools/make_changelog.py``)
+ve defterler sürüm notlarını buradan gösterir.
+
+Yetenek seviyeleri geliştiricinin değerlendirmesidir; ölçüt tablosu ``LEVELS``
+içinde tanımlıdır ve her seviye için gerekçe yazılır.
+"""
+
+from __future__ import annotations
+
+import pandas as pd
+
+AREAS = {
+    "veri": "Veri",
+    "temel": "Temel analiz",
+    "teknik": "Teknik sinyal",
+    "backtest": "Backtest",
+    "saglamlik": "Sağlamlık testleri",
+    "takip": "İleriye dönük takip",
+    "kullanim": "Kullanım ve raporlama",
+}
+
+LEVELS = {
+    0: ("Yok", "Bu yetenek yok."),
+    1: ("Başlangıç", "Kısmen var; önemli parçaları eksik."),
+    2: ("İşlevsel", "Çalışıyor ve günlük kullanıma uygun; bağımsız doğrulaması yapılmadı."),
+    3: ("Doğrulanmış", "Birim testleri ve/veya bağımsız kaynakla karşılaştırma ile sınandı."),
+    4: ("İleri", "Doğrulanmış; ayrıca bilinen yanlılıklar (ör. hayatta kalma) giderilmiş."),
+}
+
+RELEASES = [
+    {
+        "version": "0.1.0", "date": "2026-12-05", "title": "İlk çalışan sürüm",
+        "added": [
+            "BIST 100 listesi ve banka, sigorta, holding, GYO grupları Borsa İstanbul'dan otomatik alınır.",
+            "İş Yatırım'dan 2014'ten bugüne günlük fiyat, hacim, piyasa değeri ve çeyreklik mali tablolar; artımlı güncelleme.",
+            "TTM hesaplı F/K, PD/DD, FD/FAVÖK, FD/Satış; grup içi ve kendi geçmişine göre ucuzluk skoru; kalite skoru.",
+            "Geleceğe bakmama: bilanço, dönem sonundan 60/75/130 gün sonra kullanılabilir sayılır.",
+            "Üç teknik strateji (trend dönüşü, kırılım, trendde geri çekilme) ve XU100 200 günlük ortalama rejim filtresi.",
+            "Backtest: ertesi gün AOF'tan giriş, ATR stop, iz süren stop, hedef, süre sınırı, tavan/taban kilidi, maliyetler.",
+            "Örneklem içi (2016-2022) / dışı (2023+) ayrımı, endekse göre fazla getiri, temel filtreli/filtresiz kıyas.",
+            "Sınırlı sermayeli portföy simülasyonu; TL, XU100 ve USD bazında karşılaştırma.",
+            "Google Colab defterleri (günlük tarama, backtest), Excel raporu, sinyal günlüğü.",
+        ],
+        "fixed": [],
+        "levels": {
+            "veri": (3, "Çarpanlar İş Yatırım'ın yayımladıklarıyla karşılaştırıldı: medyan sapma F/K %0,3, PD/DD %2,7."),
+            "temel": (2, "Sanayi şirketlerinde doğru; bankalarda F/K, azınlık payı nedeniyle sapıyordu."),
+            "teknik": (2, "Göstergeler birim testli; strateji parametreleri önceden sabit, sinyal değeri henüz sınanmadı."),
+            "backtest": (3, "İşlem kuralları birim testli; maliyet, kilit ve örneklem dışı ayrımı var. Hayatta kalma yanlılığı var."),
+            "saglamlik": (1, "Yalnız örneklem içi/dışı ayrımı ve filtreli/filtresiz kıyas."),
+            "takip": (0, "Yok."),
+            "kullanim": (2, "Colab defterleri ve Excel raporu."),
+        },
+    },
+    {
+        "version": "0.1.1", "date": "2026-12-05", "title": "Banka hesapları ve endeks kıyası düzeltmeleri",
+        "added": ["Rejim olumsuzken, filtre olmasaydı oluşacak sinyaller bilgi amaçlı gösterilir."],
+        "fixed": [
+            "Bankalarda kâr ve özsermaye ana ortaklık payıyla hesaplanır (ör. ISCTR F/K 3,3 yerine 4,5; İş Yatırım 4,6).",
+            "Endeks getirisi eşlemesi tekrarlı tarihlerde hata veriyordu.",
+            "Dört dönemden az isteklerde eksik gelen son çeyrek mali tabloları artık indirilir.",
+        ],
+        "levels": {
+            "temel": (3, "Banka düzeltmesiyle dört çarpan tüm gruplarda İş Yatırım ile tutarlı."),
+        },
+    },
+    {
+        "version": "0.2.0", "date": "2026-12-05", "title": "Kâğıt üzerinde takip",
+        "added": [
+            "Günlük tarama defterine kâğıt portföy: ilk çalıştırma gününden itibaren kırılım sinyalleri backtest kurallarıyla izlenir.",
+            "Yarın alınacaklar ve önerilen lot, açık pozisyonlar ve yarınki stop, kapanan işlemler, XU100 kıyası.",
+            "Dürüstlük kaydı: sinyal günü kaydedilmeyen işlemler 'sonradan' işaretlenir ve değerlendirmeye katılmaz.",
+            "Backtest beklentisiyle karşılaştırma ve dört durumlu karar: yetersiz örnek, beklentinin altında, uyumlu, geçiş ölçütleri sağlandı.",
+        ],
+        "fixed": [],
+        "levels": {
+            "takip": (2, "Çalışıyor ve birim testli; canlı piyasada henüz işlem birikmedi."),
+        },
+    },
+    {
+        "version": "0.3.0", "date": "2026-12-05", "title": "Sağlamlık testleri ve geliştirme tarihçesi",
+        "added": [
+            "Backtest defterinde seçilebilir altı sağlamlık testi: rastgele giriş kıyası, bootstrap güven aralığı, "
+            "parametre duyarlılığı, maliyet stres testi, yürüyen pencere testi, dönem ve piyasa yönü kırılımı.",
+            "Çoklu deneme düzeltmesi (Holm) rastgele giriş testine eklendi.",
+            "Geliştirme tarihçesi ve yetenek seviyeleri; defterlerin başında gösterilir.",
+            "Kâğıt üzerinde takip günlük tarama defterinde açılıp kapatılabilir.",
+        ],
+        "fixed": [],
+        "findings": [
+            "Rastgele giriş kıyası: aynı hisse, aynı yıl ve aynı uygunluk günlerinde rastgele girişler, kırılım sinyaline "
+            "yakın sonuç verdi (ort. R tüm dönem 0,45'e 0,45; örneklem dışı 0,47'ye 0,38; düzeltilmiş p 0,74). "
+            "Getirinin büyük kısmı giriş sinyalinden değil, temel filtre, piyasa rejimi ve çıkış kurallarından geliyor.",
+            "Trendde geri çekilme rastgele girişten kötü; trend dönüşü örneklem dışında rastgeleden iyi değil.",
+            "Parametre duyarlılığı: kırılımda 16 stop/hedef kombinasyonunun tamamında kâr faktörü 1'in üstünde; sonuç parametreye bağlı değil.",
+            "Hedefsiz çıkış (yalnız iz süren stop) üç stratejide de daha yüksek kâr faktörü verdi; yürüyen pencere testi de "
+            "her yıl hedefsiz çıkışı seçti. Varsayılan 4 ATR hedef kazançları erken kesiyor olabilir.",
+            "Maliyet 2 katında kırılım kârlı kalıyor (örneklem dışı PF 1,67); diğer iki strateji başa baş.",
+        ],
+        "levels": {
+            "teknik": (2, "Göstergeler birim testli. Rastgele giriş testine göre giriş sinyallerinin katkısı istatistiksel olarak anlamlı değil."),
+            "saglamlik": (3, "Altı yöntem birim testli. Hayatta kalma yanlılığı düzeltmesi geçmiş endeks listesi gerektirdiği için yok."),
+            "kullanim": (3, "Defter uçtan uca otomatik çalıştırılarak sınandı; sürüm notları ve seçilebilir yöntemler."),
+        },
+    },
+]
+
+PLANNED = [
+    "Hayatta kalma yanlılığı düzeltmesi (geçmiş BIST 100 bileşen listeleri).",
+    "Boşta bekleyen nakde para piyasası getirisi.",
+    "Temettü verimi ve holdinglerde net aktif değer iskontosu.",
+]
+
+
+def current_version() -> str:
+    return RELEASES[-1]["version"]
+
+
+def levels_table() -> pd.DataFrame:
+    """Sürüm × yetenek alanı seviye tablosu (önceki sürümün seviyesi devralınır)."""
+    state, rows = {}, []
+    for r in RELEASES:
+        for k, (lvl, _) in r["levels"].items():
+            state[k] = lvl
+        rows.append({"Sürüm": r["version"], **{AREAS[k]: state.get(k, 0) for k in AREAS}})
+    return pd.DataFrame(rows).set_index("Sürüm")
+
+
+def current_levels() -> pd.DataFrame:
+    """Güncel seviye, adı ve en son gerekçesi."""
+    out = {}
+    for r in RELEASES:
+        for k, (lvl, why) in r["levels"].items():
+            out[k] = (lvl, why, r["version"])
+    return pd.DataFrame([{"Alan": AREAS[k], "Seviye": out[k][0], "Seviye adı": LEVELS[out[k][0]][0],
+                          "Gerekçe": out[k][1], "Son değişim": out[k][2]} for k in AREAS if k in out])
+
+
+def release_markdown(r: dict) -> str:
+    lines = [f"### {r['version']} — {r['title']} ({r['date']})"]
+    if r["added"]:
+        lines.append("**Eklenenler**")
+        lines += [f"- {x}" for x in r["added"]]
+    if r["fixed"]:
+        lines.append("**Düzeltmeler**")
+        lines += [f"- {x}" for x in r["fixed"]]
+    if r.get("findings"):
+        lines.append("**Bulgular**")
+        lines += [f"- {x}" for x in r["findings"]]
+    if r["levels"]:
+        lines.append("**Yetenek seviyesi değişimi**")
+        lines += [f"- {AREAS[k]}: {lvl} ({LEVELS[lvl][0]}) — {why}" for k, (lvl, why) in r["levels"].items()]
+    return "\n".join(lines)
+
+
+def _md_table(df: pd.DataFrame, index: bool = True) -> str:
+    cols = ([df.index.name or ""] if index else []) + list(df.columns)
+    out = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
+    for idx, row in df.iterrows():
+        vals = ([str(idx)] if index else []) + [str(v) for v in row]
+        out.append("| " + " | ".join(vals) + " |")
+    return "\n".join(out)
+
+
+def to_markdown() -> str:
+    parts = [
+        "# Geliştirme tarihçesi",
+        "",
+        "Bu dosya `bist/changelog.py` dosyasından üretilir; elle düzenlemeyin.",
+        "",
+        "## Yetenek seviyeleri",
+        "",
+        "Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:",
+        "",
+        _md_table(pd.DataFrame([{"Seviye": k, "Ad": v[0], "Ölçüt": v[1]} for k, v in LEVELS.items()]), index=False),
+        "",
+        "### Güncel durum",
+        "",
+        _md_table(current_levels(), index=False),
+        "",
+        "### Sürümlere göre gelişim",
+        "",
+        _md_table(levels_table()),
+        "",
+        "## Sürümler",
+        "",
+    ]
+    for r in reversed(RELEASES):
+        parts += [release_markdown(r), ""]
+    parts += ["## Planlananlar", ""] + [f"- {x}" for x in PLANNED] + [""]
+    return "\n".join(parts)
+
+
+def show(n_releases: int = 1):
+    """Defterde sürüm notlarını ve yetenek tablosunu gösterir."""
+    from IPython.display import Markdown, display
+
+    display(Markdown(f"**Sürüm {current_version()}**"))
+    for r in list(reversed(RELEASES))[:n_releases]:
+        display(Markdown(release_markdown(r)))
+    display(Markdown("**Yetenek seviyeleri** (0 yok · 1 başlangıç · 2 işlevsel · 3 doğrulanmış · 4 ileri)"))
+    display(levels_table())

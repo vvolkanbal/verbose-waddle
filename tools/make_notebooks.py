@@ -30,6 +30,14 @@ import bist
 print("Kurulum tamam. Paket sürümü:", bist.__version__)
 '''
 
+VERSION_CELL = '''
+#@title Sürüm ve yenilikler
+#@markdown Son sürümde eklenenler ve yetenek seviyeleri. Tüm tarihçe: depodaki CHANGELOG.md.
+GOSTERILECEK_SURUM_SAYISI = 1  #@param {type:"integer"}
+from bist import changelog
+changelog.show(GOSTERILECEK_SURUM_SAYISI)
+'''
+
 SETTINGS = '''
 #@title 2) Ayarlar
 SERMAYE_TL = 100000  #@param {type:"number"}
@@ -78,7 +86,7 @@ Temel analize göre ucuz olan BIST 100 hisselerinde teknik al sinyali arar ve he
 
 **Uyarı:** Bu araç karar desteğidir, yatırım tavsiyesi değildir. Geçmiş performans gelecek getiriyi garanti etmez.
 '''),
-    code(SETUP, True), code(SETTINGS, True), code(UPDATE, True), code(ANALYZE, True),
+    code(SETUP, True), code(VERSION_CELL, True), code(SETTINGS, True), code(UPDATE, True), code(ANALYZE, True),
     code('''
 #@title 5) Bugünün al sinyalleri (temel filtreyi geçenler)
 from IPython.display import display, Markdown
@@ -124,39 +132,43 @@ fig = report.plot_equity(bt.portfolio["equity"], ctx.xu100, ctx.usdtry)
     code('''
 #@title 8) Kâğıt üzerinde takip (gerçek para yok)
 #@markdown İlk çalıştırmada takip bugünden başlar; başlangıç tarihi ve sermaye Drive'a kaydedilir. Sonraki günlerde bu hücre sinyalleri ve açık pozisyonları backtest kurallarıyla günceller.
+KAGIT_TAKIP = True  #@param {type:"boolean"}
 KAGIT_SERMAYE_TL = 100000  #@param {type:"number"}
 #@markdown Sermaye yalnız ilk çalıştırmada (veya sıfırlamada) kullanılır.
 KAGIT_SIFIRLA = False  #@param {type:"boolean"}
 #@markdown **Sıfırla:** eski takip arşivlenir ve bugünden yeniden başlar. Bir kez çalıştırdıktan sonra işareti kaldırın.
-from bist import paper, report
-kagit = paper.track(ctx, capital=KAGIT_SERMAYE_TL, reset=KAGIT_SIFIRLA)
-ozet = kagit.summary
-display(Markdown(f"**Takip başlangıcı:** {ozet['baslangic']} · **Strateji:** {ozet['stratejiler']} · "
-                 f"**Portföy:** {ozet['guncel_deger_TL']:,.0f} TL ({ozet['getiri_%']:+.1f}%, XU100 {ozet['xu100_ayni_donem_%']:+.1f}%)"))
-for n in kagit.notes:
-    print("Not:", n)
-display(Markdown("### Yarın alınacaklar"))
-if kagit.pending.empty:
-    print("Bugün kâğıt portföy için yeni sinyal yok.")
+if not KAGIT_TAKIP:
+    print("Kâğıt üzerinde takip kapalı.")
 else:
-    display(kagit.pending.round(2))
-    display(Markdown("Giriş ertesi günün ağırlıklı ortalama fiyatından (AOF) varsayılır. Stop ve hedef, gerçek giriş fiyatına göre yarın kesinleşir."))
-display(Markdown("### Açık pozisyonlar"))
-if kagit.open.empty:
-    print("Açık pozisyon yok.")
-else:
-    display(kagit.open.round(2))
-    display(Markdown("*guncel_stop*: yarın için geçerli stop (iz süren stop dahil). *kalan_gun*: süre sınırına kalan işlem günü."))
-display(Markdown("### Kapanan işlemler"))
-print("Henüz kapanan işlem yok.") if kagit.closed.empty else display(kagit.closed.round(2))
-ev = kagit.evaluation
-display(Markdown(f"### Değerlendirme: **{ev['status']}**\\n\\n{ev['text']}\\n\\n"
-                 f"Kıyas tabanı: backtest {ev['base_label']}, {ev['base_trades']} işlem. "
-                 "Yalnız sinyal günü kaydedilen (*zamanında*) işlemler sayılır."))
-display(ev["table"].round(2))
-if len(kagit.equity) > 1:
-    fig = report.plot_equity(kagit.equity, ctx.xu100, title="Kâğıt portföy (başlangıç = 100)")
-print("Kâğıt takip raporu:", paper.save_report(ctx, kagit))
+    from bist import paper, report
+    kagit = paper.track(ctx, capital=KAGIT_SERMAYE_TL, reset=KAGIT_SIFIRLA)
+    ozet = kagit.summary
+    display(Markdown(f"**Takip başlangıcı:** {ozet['baslangic']} · **Strateji:** {ozet['stratejiler']} · "
+                     f"**Portföy:** {ozet['guncel_deger_TL']:,.0f} TL ({ozet['getiri_%']:+.1f}%, XU100 {ozet['xu100_ayni_donem_%']:+.1f}%)"))
+    for n in kagit.notes:
+        print("Not:", n)
+    display(Markdown("### Yarın alınacaklar"))
+    if kagit.pending.empty:
+        print("Bugün kâğıt portföy için yeni sinyal yok.")
+    else:
+        display(kagit.pending.round(2))
+        display(Markdown("Giriş ertesi günün ağırlıklı ortalama fiyatından (AOF) varsayılır. Stop ve hedef, gerçek giriş fiyatına göre yarın kesinleşir."))
+    display(Markdown("### Açık pozisyonlar"))
+    if kagit.open.empty:
+        print("Açık pozisyon yok.")
+    else:
+        display(kagit.open.round(2))
+        display(Markdown("*guncel_stop*: yarın için geçerli stop (iz süren stop dahil). *kalan_gun*: süre sınırına kalan işlem günü."))
+    display(Markdown("### Kapanan işlemler"))
+    print("Henüz kapanan işlem yok.") if kagit.closed.empty else display(kagit.closed.round(2))
+    ev = kagit.evaluation
+    display(Markdown(f"### Değerlendirme: **{ev['status']}**\\n\\n{ev['text']}\\n\\n"
+                     f"Kıyas tabanı: backtest {ev['base_label']}, {ev['base_trades']} işlem. "
+                     "Yalnız sinyal günü kaydedilen (*zamanında*) işlemler sayılır."))
+    display(ev["table"].round(2))
+    if len(kagit.equity) > 1:
+        fig = report.plot_equity(kagit.equity, ctx.xu100, title="Kâğıt portföy (başlangıç = 100)")
+    print("Kâğıt takip raporu:", paper.save_report(ctx, kagit))
 ''', True),
     code('''
 #@title 9) Raporu Drive'a kaydet
@@ -176,7 +188,7 @@ Stratejileri ve parametreleri seçip geçmiş veride sınayın. Veri, günlük t
 
 **Not:** Parametreleri sonuca bakarak defalarca değiştirmek aşırı uyuma yol açar. Örneklem dışı (2023 sonrası) sonuçları esas alın.
 '''),
-    code(SETUP, True),
+    code(SETUP, True), code(VERSION_CELL, True),
     code('''
 #@title 2) Backtest ayarları
 TREND_DONUSU = True  #@param {type:"boolean"}
@@ -242,7 +254,42 @@ display(t[t["status"] == "kapali"].groupby(["strategy", "reason"]).size().unstac
 display(t.tail(30).round(3))
 ''', True),
     code('''
-#@title 7) Raporu Drive'a kaydet
+#@title 7) Sağlamlık testleri (seçilebilir)
+#@markdown Backtest sonucunun şans, aşırı uyum veya maliyet varsayımına bağlı olup olmadığını sınar. Ayrıntı: README, "Sağlamlık testleri".
+RASTGELE_GIRIS_KIYASI = True  #@param {type:"boolean"}
+#@markdown Sinyal, aynı hissede aynı yıl içinde rastgele girişten daha mı iyi?
+BOOTSTRAP_GUVEN_ARALIGI = True  #@param {type:"boolean"}
+#@markdown Sonuç şanstan ayırt edilebiliyor mu? (%90 güven aralığı)
+PARAMETRE_DUYARLILIGI = True  #@param {type:"boolean"}
+#@markdown Stop ve hedef değişince sonuç çöküyor mu?
+MALIYET_STRES_TESTI = True  #@param {type:"boolean"}
+#@markdown Komisyon ve kayma 2-3 katına çıkarsa?
+YURUYEN_PENCERE = True  #@param {type:"boolean"}
+#@markdown Parametreler her yıl yalnız geçmişe bakılarak seçilseydi?
+DONEM_KIRILIMI = True  #@param {type:"boolean"}
+#@markdown Sonuç birkaç iyi yıldan mı geliyor?
+RASTGELE_SIMULASYON_SAYISI = 100  #@param {type:"integer"}
+from bist import robustness
+secim = {"rastgele": RASTGELE_GIRIS_KIYASI, "bootstrap": BOOTSTRAP_GUVEN_ARALIGI,
+         "duyarlilik": PARAMETRE_DUYARLILIGI, "maliyet": MALIYET_STRES_TESTI,
+         "yuruyen": YURUYEN_PENCERE, "donem": DONEM_KIRILIMI}
+yontemler = [k for k, v in secim.items() if v]
+if not yontemler:
+    print("Hiçbir test seçilmedi.")
+else:
+    saglamlik = robustness.run(ctx, yontemler, trades=bt.trades_filtered, sims=RASTGELE_SIMULASYON_SAYISI)
+    for m, r in saglamlik.items():
+        display(Markdown(f"### {robustness.METHODS[m]}  \\n*({r.seconds:.0f} sn)*"))
+        for baslik, tablo in r.tables.items():
+            if baslik in ("Tüm kombinasyonlar", "Yıllara göre") and len(tablo) > 40:
+                continue
+            display(Markdown(f"**{baslik}**"))
+            display(tablo.round(2))
+        display(Markdown("\\n".join("- " + n for n in r.notes)))
+    print("Sağlamlık raporu:", robustness.save_report(ctx, saglamlik))
+''', True),
+    code('''
+#@title 8) Raporu Drive'a kaydet
 tarama = pipeline.daily_scan(ctx, bt)
 print("Excel raporu:", pipeline.save_report(ctx, tarama, bt, name="backtest"))
 ''', True),
