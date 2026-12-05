@@ -370,13 +370,13 @@ def test_point_in_time_membership():
     from bist.data import membership
     idx = pd.bdate_range("2023-01-02", "2024-06-28")
     vol = {"A": 100.0, "B": 50.0, "C": 10.0}
-    daily = {c: pd.DataFrame({"volume": v}, index=idx) for c, v in vol.items()}
+    daily = {c: pd.DataFrame({"volume": v, "mcap": v}, index=idx) for c, v in vol.items()}
     # B 2024'te likiditesini kaybeder
     daily["B"].loc["2023-10-01":, "volume"] = 1.0
     mem = membership.estimate_membership(daily, current=["A", "C"], start="2024-01-01", size=2,
-                                         lookback=20, min_history=20)
+                                         lookback=20, min_history=20, pool=2)
     q1 = set(mem.loc[mem["date"] == pd.Timestamp("2024-01-01"), "code"])
-    assert q1 == {"A", "C"}  # B son 20 günde en az likit
+    assert q1 == {"A", "C"}  # B likidite havuzuna giremez (piyasa değeri C'den büyük olsa da)
     last = mem[mem["date"] == mem["date"].max()]
     assert set(last["code"]) == {"A", "C"} and (last["source"] == "resmi").all()
     m = membership.daily_mask(mem, "C", pd.DatetimeIndex(["2023-12-29", "2024-01-02", "2024-05-02"]))
@@ -386,7 +386,8 @@ def test_point_in_time_membership():
 def test_membership_uses_only_past_data():
     from bist.data import membership
     idx = pd.bdate_range("2023-01-02", "2024-03-29")
-    daily = {"A": pd.DataFrame({"volume": 10.0}, index=idx), "B": pd.DataFrame({"volume": 5.0}, index=idx)}
-    daily["B"].loc["2024-01-01":, "volume"] = 1000.0  # çeyrek başından sonra artış görülmemeli
+    daily = {"A": pd.DataFrame({"volume": 10.0, "mcap": 10.0}, index=idx),
+             "B": pd.DataFrame({"volume": 5.0, "mcap": 5.0}, index=idx)}
+    daily["B"].loc["2024-01-01":, ["volume", "mcap"]] = 1000.0  # çeyrek başından sonra artış görülmemeli
     mem = membership.estimate_membership(daily, current=[], start="2024-01-01", size=1, lookback=20, min_history=20)
     assert set(mem.loc[mem["date"] == pd.Timestamp("2024-01-01"), "code"]) == {"A"}

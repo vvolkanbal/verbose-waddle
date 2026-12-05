@@ -6,15 +6,18 @@ resmî bileşen listeleri elde olmadığı için her çeyrek başında, o güne 
 verilerle tahmini bir liste kurulur:
 
 - Aday kümesi: Borsa İstanbul'da işlem gören tüm hisseler (BIST Tüm).
-- Her çeyreğin ilk işlem gününde, önceki ``lookback`` işlem gününün medyan günlük
-  işlem hacmine (TL) göre en likit ``size`` hisse seçilir. Yalnız o tarihe kadarki
-  veri kullanılır.
+- Her çeyreğin ilk işlem gününde, önceki ``lookback`` işlem günündeki medyan günlük
+  işlem hacmine (TL) göre en likit ``pool`` hisse arasından medyan piyasa değeri en
+  büyük ``size`` hisse seçilir. En az ``min_history`` günlük işlem geçmişi gerekir
+  (yeni halka arzlar hemen alınmaz). Yalnız o tarihe kadarki veri kullanılır.
 - İçinde bulunulan çeyrek için resmî güncel BIST 100 listesi kullanılır.
 
-Sınırlama: Borsadan tamamen çıkmış (kotasyondan silinmiş) şirketlerin verisi yoktur;
-bu kalan yanlılık küçüktür ama sıfır değildir. Resmî endeks serbest dolaşım piyasa
-değeri ve başka ölçütler de kullandığı için tahmini liste resmî listeyle birebir aynı
-değildir; örtüşme oranı raporlanır.
+Sınırlamalar: Borsadan tamamen çıkmış (kotasyondan silinmiş) şirketlerin verisi
+yoktur; bu kalan yanlılık küçüktür ama sıfır değildir. Resmî endeks halka açık
+(serbest dolaşımdaki) piyasa değerini kullanır; bu veri olmadığı için tahmini liste
+resmî listeyle birebir aynı değildir (son çeyreklerde yaklaşık 70/100 örtüşme). Amaç
+resmî listeyi kopyalamak değil, her tarihte yalnız geçmiş veriyle tanımlanmış, BIST
+100'e benzer büyüklük ve likiditede bir evren kurmaktır.
 """
 
 from __future__ import annotations
@@ -34,11 +37,36 @@ def rebalance_dates(index: pd.DatetimeIndex, start: str | pd.Timestamp) -> list[
     return list(first)
 
 
-def estimate_membership(daily: dict[str, pd.DataFrame], current: list[str], start: str,
-                        size: int = 100, lookback: int = 63, min_history: int = 250) -> pd.DataFrame:
-    """Uzun tablo: (tarih, kod, kaynak). tarih = çeyrek başı, kaynak = 'tahmin' veya 'resmi'."""
+def _frames(daily: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     vol = pd.DataFrame({c: d["volume"] for c, d in daily.items() if "volume" in d}).sort_index()
+    mc = pd.DataFrame({c: d["mcap"] for c, d in daily.items() if "mcap" in d}).sort_index()
     vol = vol[~vol.index.duplicated(keep="last")]
+    mc = mc[~mc.index.duplicated(keep="last")].reindex(index=vol.index, columns=vol.columns)
+    return vol, mc
+
+
+def select_at(vol: pd.DataFrame, mc: pd.DataFrame, r: pd.Timestamp, size: int, pool: int,
+              lookback: int, min_history: int, hist_count: pd.DataFrame | None = None) -> list[str]:
+    """r tarihinden önceki verilerle seçilen evren."""
+    pos = vol.index.searchsorted(r) - 1
+    if pos < lookback:
+        return []
+    w = vol.iloc[pos - lookback + 1: pos + 1]
+    m = mc.iloc[pos - lookback + 1: pos + 1]
+    hist = (hist_count if hist_count is not None else vol.notna().cumsum()).iloc[pos]
+    ok = (w.notna().sum() >= 0.8 * lookback) & (hist >= min_history)
+    med_v = w.median()[ok]
+    med_v = med_v[med_v > 0]
+    liquid = med_v.sort_values(ascending=False).head(pool).index
+    med_m = m[liquid].median().dropna()
+    return sorted(med_m.sort_values(ascending=False).head(size).index)
+
+
+def estimate_membership(daily: dict[str, pd.DataFrame], current: list[str], start: str,
+                        size: int = 100, lookback: int = 126, min_history: int = 250,
+                        pool: int = 200) -> pd.DataFrame:
+    """Uzun tablo: (tarih, kod, kaynak). tarih = çeyrek başı, kaynak = 'tahmin' veya 'resmi'."""
+    vol, mc = _frames(daily)
     if vol.empty:
         return pd.DataFrame(columns=["date", "code", "source"])
     dates = rebalance_dates(vol.index, start)
@@ -49,15 +77,8 @@ def estimate_membership(daily: dict[str, pd.DataFrame], current: list[str], star
         if last_q and current:
             rows += [{"date": r, "code": c, "source": "resmi"} for c in sorted(current)]
             continue
-        pos = vol.index.searchsorted(r) - 1  # yalnız r'den önceki günler
-        if pos < lookback:
-            continue
-        window = vol.iloc[pos - lookback + 1: pos + 1]
-        enough = window.notna().sum() >= 0.8 * lookback
-        aged = hist_count.iloc[pos] >= min_history
-        med = window.median()[enough & aged & (window.median() > 0)]
-        top = med.sort_values(ascending=False).head(size).index
-        rows += [{"date": r, "code": c, "source": "tahmin"} for c in sorted(top)]
+        top = select_at(vol, mc, r, size, pool, lookback, min_history, hist_count)
+        rows += [{"date": r, "code": c, "source": "tahmin"} for c in top]
     return pd.DataFrame(rows)
 
 
@@ -75,20 +96,15 @@ def daily_mask(membership: pd.DataFrame, code: str, index: pd.DatetimeIndex) -> 
     return pd.Series(out, index=index)
 
 
-def overlap_report(membership: pd.DataFrame, daily: dict, current: list[str], size: int = 100,
-                   lookback: int = 63, min_history: int = 250) -> dict:
-    """Tahmin yönteminin bugünkü resmî listeyle örtüşmesi (yöntemin doğrulaması)."""
-    vol = pd.DataFrame({c: d["volume"] for c, d in daily.items() if "volume" in d}).sort_index()
-    vol = vol[~vol.index.duplicated(keep="last")]
+def overlap_report(daily: dict, current: list[str], size: int = 100, lookback: int = 126,
+                   min_history: int = 250, pool: int = 200) -> dict:
+    """Tahmin kuralının içinde bulunulan çeyrekte resmî listeyle örtüşmesi (yöntemin doğrulaması)."""
+    vol, mc = _frames(daily)
     dates = rebalance_dates(vol.index, vol.index[0])
     if not dates:
         return {}
     r = dates[-1]
-    pos = vol.index.searchsorted(r) - 1
-    window = vol.iloc[pos - lookback + 1: pos + 1]
-    hist = vol.notna().cumsum().iloc[pos]
-    med = window.median()[(window.notna().sum() >= 0.8 * lookback) & (hist >= min_history)]
-    est = set(med.sort_values(ascending=False).head(size).index)
+    est = set(select_at(vol, mc, r, size, pool, lookback, min_history))
     cur = set(current)
     return {"ceyrek_basi": str(r.date()), "ortusen": len(est & cur), "resmi": len(cur),
             "yalniz_tahminde": sorted(est - cur), "yalniz_resmide": sorted(cur - est)}

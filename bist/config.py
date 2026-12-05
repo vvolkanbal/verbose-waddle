@@ -41,7 +41,8 @@ class Settings:
     # verisi indirilir). "guncel": yalnız bugünkü BIST 100 listesi.
     universe_mode: str = "zamaninda"
     pit_size: int = 100
-    pit_lookback_days: int = 63
+    pit_lookback_days: int = 126
+    pit_liquidity_pool: int = 200  # bu kadar likit hisse arasından piyasa değeri en büyük pit_size hisse
     pit_min_history_days: int = 250
 
     # --- Teknik analiz ---

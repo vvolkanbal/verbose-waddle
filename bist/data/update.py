@@ -107,10 +107,11 @@ def update_all(settings: Settings, statements: bool = True, codes: list[str] | N
         daily_all = store.all_daily(sorted(set(broad["code"]) | set(codes)))
         mem = membership.estimate_membership(daily_all, uni["code"].tolist(), settings.backtest_start,
                                              settings.pit_size, settings.pit_lookback_days,
-                                             settings.pit_min_history_days)
+                                             settings.pit_min_history_days, settings.pit_liquidity_pool)
         store.save_membership(mem)
-        ov = membership.overlap_report(mem, daily_all, uni["code"].tolist(), settings.pit_size,
-                                       settings.pit_lookback_days, settings.pit_min_history_days)
+        ov = membership.overlap_report(daily_all, uni["code"].tolist(), settings.pit_size,
+                                       settings.pit_lookback_days, settings.pit_min_history_days,
+                                       settings.pit_liquidity_pool)
         log(f"  Üyelik tahmini: {mem['date'].nunique()} çeyrek, toplam {mem['code'].nunique()} farklı hisse. "
             f"Yöntemin bugünkü resmî listeyle örtüşmesi: {ov.get('ortusen')}/{ov.get('resmi')}.")
         codes = sorted(set(codes) | set(mem["code"]))
