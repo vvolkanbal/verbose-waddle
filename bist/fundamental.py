@@ -34,9 +34,11 @@ FIELDS = {
     },
     "UFRS": {
         "total_assets": "1Z",
-        "equity": "2O",
+        "equity": "2O",  # azınlık payları dahil; aşağıda düşülür
+        "minority_equity": "2OVA",
         "revenue": "3CE",  # faaliyet gelirleri toplamı
-        "net_income": "3Z",
+        "net_income": "3Z",  # azınlık dahil; varsa ana ortaklık payı (3ZA) kullanılır
+        "net_income_parent": "3ZA",
     },
 }
 FIELDS["UFRS_K"] = FIELDS["UFRS"]
@@ -92,7 +94,12 @@ def statements_wide(long: pd.DataFrame) -> pd.DataFrame:
     for f in set().union(*[m.keys() for m in FIELDS.values()]):
         if f not in wide:
             wide[f] = np.nan
-    return wide
+    # Banka/sigorta: kâr ve özsermaye ana ortaklık payı üzerinden
+    fin = wide["stmt_group"].isin(["UFRS", "UFRS_K"])
+    parent_ni = wide["net_income_parent"].where(wide["net_income_parent"] != 0)
+    wide.loc[fin, "net_income"] = parent_ni[fin].fillna(wide.loc[fin, "net_income"])
+    wide.loc[fin, "equity"] = wide.loc[fin, "equity"] - wide.loc[fin, "minority_equity"].fillna(0)
+    return wide.drop(columns=["net_income_parent", "minority_equity"])
 
 
 def add_ttm(wide: pd.DataFrame) -> pd.DataFrame:

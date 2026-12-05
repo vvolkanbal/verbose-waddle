@@ -182,7 +182,30 @@ def daily_scan(ctx: Context, bt: BacktestResult | None = None) -> dict:
         sig = sig.sort_values(["temel_filtre", "ucuzluk"], ascending=[True, False]).reset_index(drop=True)
     regime_ok = bool(ctx.regime.reindex([last]).fillna(False).iloc[0]) if len(ctx.regime) else True
     return {"date": last, "signals": sig, "ranking": ranking, "regime_ok": regime_ok,
-            "buy": sig[sig["temel_filtre"] == "GEÇTİ"] if not sig.empty else sig}
+            "buy": sig[sig["temel_filtre"] == "GEÇTİ"] if not sig.empty else sig,
+            "ignoring_regime": signals_ignoring_regime(ctx, ranking) if not regime_ok else pd.DataFrame()}
+
+
+def signals_ignoring_regime(ctx: Context, ranking: pd.DataFrame) -> pd.DataFrame:
+    """Piyasa rejimi olumsuzken, filtre olmasaydı son gün oluşacak sinyaller (bilgi amaçlı)."""
+    last = ctx.last_date
+    r = ranking.set_index("code")
+    rows = []
+    for code, d in ctx.indicators.items():
+        if last not in d.index:
+            continue
+        sg = strategies.signals(d.iloc[-260:], ctx.settings.strategies, None)
+        if last not in sg.index:
+            continue
+        for strat, v in sg.loc[last].items():
+            if v:
+                rows.append({"kod": code, "sirket": r.at[code, "company"] if code in r.index else None,
+                             "strateji": strategies.STRATEGY_LABELS.get(strat, strat),
+                             "temel_filtre": "GEÇTİ" if code in r.index and r.at[code, "is_cheap"] else "geçmedi",
+                             "kapanis": d.at[last, "close"],
+                             "ucuzluk": r.at[code, "value_score"] if code in r.index else np.nan})
+    out = pd.DataFrame(rows)
+    return out.sort_values(["temel_filtre", "ucuzluk"], ascending=[True, False]).reset_index(drop=True) if len(out) else out
 
 
 # ------------------------------------------------------------------ çıktılar
