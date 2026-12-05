@@ -53,6 +53,8 @@ class Settings:
     max_positions: int = 8
     max_weight: float = 0.20
     max_per_group: int = 3
+    cash_yield: bool = True  # boştaki nakit politika faizine bağlı getiri kazanır
+    cash_yield_factor: float = 0.85  # politika faizinin bu oranı (vergi/masraf sonrası tedbirli varsayım)
 
     # --- Backtest ---
     backtest_start: str = "2016-01-01"

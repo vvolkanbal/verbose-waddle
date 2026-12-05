@@ -46,6 +46,9 @@ KOMISYON_YUZDE = 0.15  #@param {type:"number"}
 MIN_UCUZLUK_SKORU = 60  #@param {type:"slider", min:0, max:100, step:5}
 MIN_KALITE_SKORU = 50  #@param {type:"slider", min:0, max:100, step:5}
 PIYASA_REJIM_FILTRESI = True  #@param {type:"boolean"}
+NAKIT_FAIZI = True  #@param {type:"boolean"}
+NAKIT_FAIZ_ORANI = 0.85  #@param {type:"number"}
+#@markdown Boştaki nakit, TCMB politika faizinin bu oranı kadar getiri kazanır (vergi ve masraf sonrası para piyasası fonu varsayımı).
 from bist import load_settings
 ayar = load_settings(
     VERI_KLASORU,
@@ -55,6 +58,8 @@ ayar = load_settings(
     min_value_score=MIN_UCUZLUK_SKORU,
     min_quality_score=MIN_KALITE_SKORU,
     regime_filter=PIYASA_REJIM_FILTRESI,
+    cash_yield=NAKIT_FAIZI,
+    cash_yield_factor=NAKIT_FAIZ_ORANI,
 )
 print("Ayarlar yüklendi.")
 '''
@@ -127,7 +132,7 @@ display(Markdown("**Karşılaştırma: temel filtresiz**"))
 display(bt.stats_unfiltered.round(2))
 display(Markdown("**Portföy simülasyonu** (sınırlı sermaye, en fazla %d pozisyon)" % ayar.max_positions))
 display(pd.Series(bt.portfolio_stats).round(2).to_frame("değer"))
-fig = report.plot_equity(bt.portfolio["equity"], ctx.xu100, ctx.usdtry)
+fig = report.plot_equity(bt.portfolio["equity"], ctx.xu100, ctx.usdtry, cash=bt.portfolio.get("cash_index"))
 ''', True),
     code('''
 #@title 8) Kâğıt üzerinde takip (gerçek para yok)
@@ -216,6 +221,9 @@ KAYMA_YUZDE = 0.10  #@param {type:"number"}
 MIN_UCUZLUK_SKORU = 60  #@param {type:"slider", min:0, max:100, step:5}
 MIN_KALITE_SKORU = 50  #@param {type:"slider", min:0, max:100, step:5}
 PIYASA_REJIM_FILTRESI = True  #@param {type:"boolean"}
+NAKIT_FAIZI = True  #@param {type:"boolean"}
+NAKIT_FAIZ_ORANI = 0.85  #@param {type:"number"}
+#@markdown Boştaki nakit, TCMB politika faizinin bu oranı kadar getiri kazanır (vergi ve masraf sonrası para piyasası fonu varsayımı).
 secili = [k for k, v in {"trend_donusu": TREND_DONUSU, "kirilim": KIRILIM, "geri_cekilme": GERI_CEKILME, "ucuz_rejim": UCUZ_REJIM}.items() if v]
 from bist import load_settings
 ayar = load_settings(
@@ -223,7 +231,8 @@ ayar = load_settings(
     max_hold_days=AZAMI_GUN, backtest_start=BASLANGIC, oos_start=ORNEKLEM_DISI_BASLANGIC,
     capital=SERMAYE_TL, risk_per_trade=ISLEM_BASINA_RISK_YUZDE / 100, max_positions=AZAMI_POZISYON,
     commission=KOMISYON_YUZDE / 100, slippage=KAYMA_YUZDE / 100,
-    min_value_score=MIN_UCUZLUK_SKORU, min_quality_score=MIN_KALITE_SKORU, regime_filter=PIYASA_REJIM_FILTRESI)
+    min_value_score=MIN_UCUZLUK_SKORU, min_quality_score=MIN_KALITE_SKORU, regime_filter=PIYASA_REJIM_FILTRESI,
+    cash_yield=NAKIT_FAIZI, cash_yield_factor=NAKIT_FAIZ_ORANI)
 print("Seçili stratejiler:", secili)
 ''', True),
     code('''
@@ -253,7 +262,7 @@ display(bt.stats_unfiltered.round(2))
 display(pd.Series(bt.portfolio_stats).round(2).to_frame("değer"))
 display(Markdown("### Yıllık getiriler"))
 display(report.yearly_returns(bt.portfolio["equity"], ctx.xu100))
-fig = report.plot_equity(bt.portfolio["equity"], ctx.xu100, ctx.usdtry)
+fig = report.plot_equity(bt.portfolio["equity"], ctx.xu100, ctx.usdtry, cash=bt.portfolio.get("cash_index"))
 ''', True),
     code('''
 #@title 6) İşlem listesi ve çıkış nedenleri

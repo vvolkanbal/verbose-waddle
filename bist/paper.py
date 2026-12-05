@@ -197,7 +197,8 @@ def track(ctx, variant: str = "kirilim", start: str | None = None, capital: floa
                        for c, d in zip(trades["code"], trades["signal_date"])]
 
     active = trades[trades["status"].isin(["acik", "kapali"])]
-    pf = backtest.run_portfolio(active, ctx.closes, sp, priority=prio, groups=groups)
+    pf = backtest.run_portfolio(active, ctx.closes, sp, priority=prio, groups=groups,
+                                cash_rate=getattr(ctx, "cash_rate", None))
     eq = pf["equity"]
     taken = pf["trades"]
     key = lambda df: set(zip(df["code"], df["signal_date"])) if len(df) else set()  # noqa: E731
@@ -206,7 +207,7 @@ def track(ctx, variant: str = "kirilim", start: str | None = None, capital: floa
 
     equity_now = float(eq.iloc[-1]) if len(eq) else p_cap
     exposure_now = float(pf["exposure"].iloc[-1]) if len(pf["exposure"]) else 0.0
-    cash_now = equity_now * (1 - exposure_now)
+    cash_now = float(pf.get("cash", equity_now * (1 - exposure_now)))
 
     # açık ve kapanan pozisyonlar (portföye alınanlar)
     def lbl(x):
@@ -276,9 +277,12 @@ def track(ctx, variant: str = "kirilim", start: str | None = None, capital: floa
     summary = {
         "baslangic": str(p_start.date()), "son_gun": str(last.date()),
         "baslangic_sermaye_TL": p_cap, "guncel_deger_TL": equity_now, "nakit_TL": cash_now,
+        "nakit_faiz_geliri_TL": float(pf.get("cash_interest", 0.0)),
         "getiri_%": 100 * (equity_now / p_cap - 1),
         "xu100_ayni_donem_%": 100 * (b.iloc[-1] / b.iloc[0] - 1) if len(b.dropna()) > 1 else 0.0,
         "en_buyuk_dusus_%": 100 * float((eq / eq.cummax() - 1).min()) if len(eq) else 0.0,
+        "nakit_ayni_donem_%": (100 * float(pf["cash_index"].iloc[-1] / pf["cash_index"].iloc[0] - 1)
+                               if pf.get("cash_index") is not None and len(pf["cash_index"]) else 0.0),
         "acik_pozisyon": len(open_df), "kapanan_islem": len(closed_df),
         "yarin_alinacak": len(pend_df),
         "kapasite_nedeniyle_alinmayan_sinyal": n_not_taken,
@@ -352,7 +356,8 @@ def compare(results: list[PaperResult]) -> pd.DataFrame:
         t = r.evaluation["table"].set_index("olcut")["kagit_takip"]
         rows.append({"portföy": r.label, "başlangıç": r.summary["baslangic"],
                      "değer_TL": r.summary["guncel_deger_TL"], "getiri_%": r.summary["getiri_%"],
-                     "xu100_%": r.summary["xu100_ayni_donem_%"], "maks_düşüş_%": r.summary["en_buyuk_dusus_%"],
+                     "xu100_%": r.summary["xu100_ayni_donem_%"], "nakit_%": r.summary.get("nakit_ayni_donem_%"),
+                     "maks_düşüş_%": r.summary["en_buyuk_dusus_%"],
                      "açık": r.summary["acik_pozisyon"], "yarın_al": r.summary["yarin_alinacak"],
                      "sayılan_kapanan": r.evaluation["counted"], "ort_R": t.get("Ort. R"),
                      "kâr_faktörü": t.get("Kâr faktörü"), "durum": r.evaluation["status"]})

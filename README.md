@@ -4,7 +4,7 @@ BIST 100 hisselerini temel verilere göre ucuzluk sırasına koyar. Ucuz bulunan
 
 > **Uyarı:** Bu araç karar desteğidir, yatırım tavsiyesi değildir. Geçmiş performans gelecek getiriyi garanti etmez. Kişisel kullanım içindir.
 
-**Sürüm 0.4.0** · Neyin eklendiği ve her yeteneğin hangi seviyede olduğu: [Geliştirme tarihçesi](CHANGELOG.md)
+**Sürüm 0.5.0** · Neyin eklendiği ve her yeteneğin hangi seviyede olduğu: [Geliştirme tarihçesi](CHANGELOG.md)
 
 ## Hızlı başlangıç (Google Colab)
 
@@ -75,6 +75,7 @@ Parametreler önceden sabitlenmiştir; geçmiş veriye göre ayarlanmamıştır.
 - Aynı gün hem stop hem hedef görülürse stop varsayılır. Boşluklu düşüşte çıkış AOF'tan yapılır.
 - Tavan kilitli günde alım, taban kilitli günde satım yapılmaz.
 - Maliyetler: tek yönde %0,15 komisyon ve %0,10 kayma.
+- **Nakit getirisi:** Boştaki nakit, TCMB politika faizinin %85'i kadar getiri kazanır (para piyasası fonunun vergi ve masraf sonrası getirisine tedbirli yaklaşım; oran ayarlanabilir). Faiz tablosu `bist/rates.py` içindedir. Haziran 2018 öncesinde TCMB fiilî fonlamayı geç likidite penceresinden yaptığı için o dönem yaklaşık fonlama maliyeti kullanılır. Yeni PPK kararları Drive'da `ayarlar/faiz.csv` dosyasına `tarih,faiz` satırı olarak eklenebilir (ör. `2026-12-10,35`). Son kayıttan 75 gün geçince veri uyarısı verilir. Portföy sonuçları XU100 ile birlikte yalnız nakitte durmanın getirisiyle de karşılaştırılır.
 - **Portföy simülasyonu:** işlem başına sermayenin %1'i riske edilir. En fazla 8 pozisyon açılır, tek hisse en fazla %20 ağırlık alır ve aynı değerleme grubundan en fazla 3 hisse tutulur. Aynı gün birden fazla sinyal varsa ucuzluk skoru yüksek olan önce alınır.
 
 ### Kâğıt üzerinde takip (ileriye dönük test)
@@ -117,7 +118,7 @@ Hayatta kalma yanlılığı düzeltmesi geçmiş BIST 100 bileşen listelerini g
 - **Hayatta kalma yanlılığı:** Backtest bugünkü BIST 100 listesiyle yapılır; geçmişte endeksten çıkan hisseler dahil değildir. Bu, geçmiş sonuçları olduğundan iyi gösterebilir.
 - **Enflasyon muhasebesi (TMS 29):** 2023 sonrası tablolar enflasyona göre düzeltilmiştir. Yüksek enflasyon döneminde TTM toplamları ve yıllık kıyaslar tam tutarlı değildir.
 - **Nominal getiri yanıltıcıdır:** TL bazında getiri enflasyon nedeniyle şişkin görünür. Değerlendirmede *endekse göre fazla getiri* ve *USD bazında* sonuçlar esas alınmalıdır.
-- **Nakit getirisi yok:** Portföy simülasyonunda boşta bekleyen nakit faiz kazanmaz. Gerçekte para piyasası getirisi elde edilebileceği için portföy sonucu olduğundan kötü görünür.
+- **Nakit getirisi yaklaşıktır:** Politika faizinin sabit bir oranı kullanılır; gerçek fon getirisi, vergi ve masraflar zamanla değişir.
 - **Kapsam:** Temettü verimi ve holdinglerin net aktif değeri hesaplanmaz. Haber, yönetim kalitesi ve bilanço dipnotları değerlendirilmez.
 
 ## Yerel bilgisayarda çalıştırma (isteğe bağlı)
@@ -160,6 +161,7 @@ pytest
 | `bist/pipeline.py` | Uçtan uca akış, tarama, Excel raporu |
 | `bist/paper.py` | Kâğıt üzerinde takip ve backtest beklentisiyle karşılaştırma |
 | `bist/robustness.py` | Sağlamlık testleri |
+| `bist/rates.py` | TCMB politika faizi tablosu ve nakit getirisi |
 | `bist/changelog.py` | Geliştirme tarihçesi ve yetenek seviyeleri (CHANGELOG.md buradan üretilir) |
 | `tools/make_notebooks.py` | Colab defterlerini üretir |
 | `tools/make_changelog.py` | CHANGELOG.md dosyasını üretir |

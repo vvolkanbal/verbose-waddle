@@ -21,7 +21,7 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 | Veri | 3 | Doğrulanmış | Çarpanlar İş Yatırım'ın yayımladıklarıyla karşılaştırıldı: medyan sapma F/K %0,3, PD/DD %2,7. | 0.1.0 |
 | Temel analiz | 3 | Doğrulanmış | Banka düzeltmesiyle dört çarpan tüm gruplarda İş Yatırım ile tutarlı. | 0.1.1 |
 | Teknik sinyal | 2 | İşlevsel | Göstergeler birim testli. Rastgele giriş testine göre giriş sinyallerinin katkısı istatistiksel olarak anlamlı değil. | 0.3.0 |
-| Backtest | 3 | Doğrulanmış | İşlem kuralları birim testli; maliyet, kilit ve örneklem dışı ayrımı var. Hayatta kalma yanlılığı var. | 0.1.0 |
+| Backtest | 3 | Doğrulanmış | Nakit getirisi eklendi; maliyet, kilit, örneklem dışı ayrımı var. Hayatta kalma yanlılığı hâlâ var. | 0.5.0 |
 | Sağlamlık testleri | 3 | Doğrulanmış | Altı yöntem birim testli. Hayatta kalma yanlılığı düzeltmesi geçmiş endeks listesi gerektirdiği için yok. | 0.3.0 |
 | İleriye dönük takip | 2 | İşlevsel | Üç portföy yan yana; canlı piyasada henüz işlem birikmedi. | 0.4.0 |
 | Kullanım ve raporlama | 3 | Doğrulanmış | Defter uçtan uca otomatik çalıştırılarak sınandı; sürüm notları ve seçilebilir yöntemler. | 0.3.0 |
@@ -35,8 +35,25 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 | 0.2.0 | 3 | 3 | 2 | 3 | 1 | 2 | 2 |
 | 0.3.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 | 0.4.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
+| 0.5.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 
 ## Sürümler
+
+### 0.5.0 — Boştaki nakde faiz getirisi (2026-12-05)
+**Eklenenler**
+- Portföy simülasyonlarında ve kâğıt portföylerde boştaki nakit, TCMB politika faizinin %85'i kadar getiri kazanır (oran ve açma/kapama defter ayarlarında).
+- 2016'dan bugüne politika faizi tablosu (TCMB PPK kararları; Haziran 2018 öncesi yaklaşık fonlama maliyeti). Yeni kararlar Drive'da ayarlar/faiz.csv dosyasına eklenebilir; tablo eskiyince uyarı verilir.
+- Portföy özetlerinde ve grafiklerde aynı dönemde yalnız nakitte durmanın getirisi kıyas olarak gösterilir.
+**Düzeltmeler**
+- Önceki sürümlerde boştaki nakit getirisiz varsayıldığı için düşük doluluklu portföyler (özellikle kırılım) TL bazında olduğundan çok kötü görünüyordu.
+**Bulgular**
+- 2023'te sıfırdan başlayan portföylerde yalnız nakitte durmak yıllık %30,9 getirdi; XU100 %18,2.
+- Kırılım portföyü (nakit faizli) yıllık %33,7 (4 ATR hedef) ve %33,5 (hedefsiz); en büyük düşüş %-6,1 ile %-7,4. Nakdin yalnızca 3 puan kadar üstünde: getirinin çoğu sermayenin %80'inin boşta faiz kazanmasından geliyor.
+- Ucuz + rejim portföyü 2023 sonrası nakdin altında kaldı (yıllık %21,8 ve %26,4); düşüşü XU100 kadar derin (%-30 ile %-35).
+- 2016'dan bugüne: kırılım hedefsiz yıllık %35,9, ucuz + rejim hedefsiz %37,8; XU100 %28,5, nakit %18,4.
+- USD bazında 2023 sonrası yalnız kırılım portföyü pozitif (yaklaşık +%15); XU100 %-29.
+**Yetenek seviyesi değişimi**
+- Backtest: 3 (Doğrulanmış) — Nakit getirisi eklendi; maliyet, kilit, örneklem dışı ayrımı var. Hayatta kalma yanlılığı hâlâ var.
 
 ### 0.4.0 — Üç kâğıt portföy ve teknik sinyalsiz kıyas stratejisi (2026-12-05)
 **Eklenenler**
@@ -110,6 +127,6 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 
 ## Planlananlar
 
-- Boşta bekleyen nakde para piyasası getirisi (portföy kıyasının adil olması için öncelikli).
 - Hayatta kalma yanlılığı düzeltmesi (geçmiş BIST 100 bileşen listeleri).
 - Temettü verimi ve holdinglerde net aktif değer iskontosu.
+- PPK kararlarının faiz tablosuna otomatik eklenmesi.

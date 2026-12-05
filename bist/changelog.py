@@ -131,12 +131,37 @@ RELEASES = [
             "takip": (2, "Üç portföy yan yana; canlı piyasada henüz işlem birikmedi."),
         },
     },
+    {
+        "version": "0.5.0", "date": "2026-12-05", "title": "Boştaki nakde faiz getirisi",
+        "added": [
+            "Portföy simülasyonlarında ve kâğıt portföylerde boştaki nakit, TCMB politika faizinin %85'i kadar getiri kazanır "
+            "(oran ve açma/kapama defter ayarlarında).",
+            "2016'dan bugüne politika faizi tablosu (TCMB PPK kararları; Haziran 2018 öncesi yaklaşık fonlama maliyeti). "
+            "Yeni kararlar Drive'da ayarlar/faiz.csv dosyasına eklenebilir; tablo eskiyince uyarı verilir.",
+            "Portföy özetlerinde ve grafiklerde aynı dönemde yalnız nakitte durmanın getirisi kıyas olarak gösterilir.",
+        ],
+        "fixed": [
+            "Önceki sürümlerde boştaki nakit getirisiz varsayıldığı için düşük doluluklu portföyler (özellikle kırılım) "
+            "TL bazında olduğundan çok kötü görünüyordu.",
+        ],
+        "findings": [
+            "2023'te sıfırdan başlayan portföylerde yalnız nakitte durmak yıllık %30,9 getirdi; XU100 %18,2.",
+            "Kırılım portföyü (nakit faizli) yıllık %33,7 (4 ATR hedef) ve %33,5 (hedefsiz); en büyük düşüş %-6,1 ile %-7,4. "
+            "Nakdin yalnızca 3 puan kadar üstünde: getirinin çoğu sermayenin %80'inin boşta faiz kazanmasından geliyor.",
+            "Ucuz + rejim portföyü 2023 sonrası nakdin altında kaldı (yıllık %21,8 ve %26,4); düşüşü XU100 kadar derin (%-30 ile %-35).",
+            "2016'dan bugüne: kırılım hedefsiz yıllık %35,9, ucuz + rejim hedefsiz %37,8; XU100 %28,5, nakit %18,4.",
+            "USD bazında 2023 sonrası yalnız kırılım portföyü pozitif (yaklaşık +%15); XU100 %-29.",
+        ],
+        "levels": {
+            "backtest": (3, "Nakit getirisi eklendi; maliyet, kilit, örneklem dışı ayrımı var. Hayatta kalma yanlılığı hâlâ var."),
+        },
+    },
 ]
 
 PLANNED = [
-    "Boşta bekleyen nakde para piyasası getirisi (portföy kıyasının adil olması için öncelikli).",
     "Hayatta kalma yanlılığı düzeltmesi (geçmiş BIST 100 bileşen listeleri).",
     "Temettü verimi ve holdinglerde net aktif değer iskontosu.",
+    "PPK kararlarının faiz tablosuna otomatik eklenmesi.",
 ]
 
 

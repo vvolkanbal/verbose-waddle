@@ -6,7 +6,7 @@ import pandas as pd
 
 
 def plot_equity(eq: pd.Series, bench: pd.Series | None = None, usd: pd.Series | None = None,
-                title: str = "Portföy değeri (başlangıç = 100)"):
+                title: str = "Portföy değeri (başlangıç = 100)", cash: pd.Series | None = None):
     import matplotlib.pyplot as plt
 
     fig, axes = plt.subplots(2 if usd is not None else 1, 1, figsize=(11, 7 if usd is not None else 4),
@@ -16,6 +16,9 @@ def plot_equity(eq: pd.Series, bench: pd.Series | None = None, usd: pd.Series | 
     if bench is not None:
         b = bench.reindex(eq.index).ffill()
         (100 * b / b.iloc[0]).plot(ax=ax, label="XU100", lw=1.2, alpha=0.8)
+    if cash is not None:
+        c = cash.reindex(eq.index).ffill()
+        (100 * c / c.iloc[0]).plot(ax=ax, label="Nakit (faiz)", lw=1.0, ls="--", color="gray")
     ax.set_title(title + " — TL")
     ax.set_yscale("log")
     ax.legend()

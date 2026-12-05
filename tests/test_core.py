@@ -330,3 +330,29 @@ def test_cheap_regime_strategy_reenters_after_exit():
     idx = ctx.indicators["AAA"].index
     nxt = [idx[idx.get_loc(e) + 1] for e in closed["exit_date"].iloc[:-1]]
     assert list(closed["signal_date"].iloc[1:]) == nxt
+
+
+# ------------------------------------------------------------------ nakit getirisi
+def test_policy_rate_lookup_and_override(tmp_path):
+    from bist import rates
+    idx = pd.DatetimeIndex(["2023-06-21", "2023-06-22", "2026-10-23"])
+    r = rates.policy_rate(idx)
+    assert list(r) == [pytest.approx(0.085), pytest.approx(0.15), pytest.approx(0.36)]
+    (tmp_path / "ayarlar").mkdir()
+    (tmp_path / "ayarlar" / "faiz.csv").write_text("tarih,faiz\n2026-12-10,33\n")
+    r2 = rates.policy_rate(pd.DatetimeIndex(["2026-12-11"]), str(tmp_path))
+    assert r2.iloc[0] == pytest.approx(0.33)
+    assert rates.stale_warning(pd.Timestamp("2027-06-01")) is not None
+
+
+def test_idle_cash_earns_interest():
+    s = Settings(capital=100_000, backtest_start="2024-01-01", cash_yield=True, cash_yield_factor=0.5)
+    idx = pd.date_range("2024-01-01", periods=366, freq="D")
+    closes = pd.DataFrame({"A": 10.0}, index=idx)
+    empty = pd.DataFrame(columns=["code", "status", "signal_date", "entry_date", "entry", "stop0", "exit_date",
+                                  "exit_px"])
+    rate = pd.Series(0.20, index=idx)
+    res = backtest.run_portfolio(empty, closes, s, cash_rate=rate)
+    assert res["equity"].iloc[-1] == pytest.approx(100_000 * 1.10)  # %20 × 0,5 = %10, 365 gün
+    off = backtest.run_portfolio(empty, closes, s.with_overrides(cash_yield=False), cash_rate=rate)
+    assert off["equity"].iloc[-1] == pytest.approx(100_000)

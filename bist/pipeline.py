@@ -10,7 +10,7 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
-from bist import backtest, fundamental, strategies, technical
+from bist import backtest, fundamental, rates, strategies, technical
 from bist.config import Settings
 from bist.data.store import Store
 
@@ -29,6 +29,7 @@ class Context:
     xu100: pd.Series
     usdtry: pd.Series
     warnings: list = field(default_factory=list)
+    cash_rate: pd.Series | None = None  # günlük yıllık politika faizi (ondalık)
 
     @property
     def last_date(self) -> pd.Timestamp:
@@ -61,10 +62,14 @@ def build_context(s: Settings, log=print) -> Context:
     panel = fundamental.daily_panel(fund, daily, uni, s)
     closes = pd.DataFrame({c: d["close"] for c, d in ind.items()}).sort_index()
     warnings = data_quality(daily, stm, closes.index.max())
+    cash_rate = rates.policy_rate(closes.index, s.data_dir)
+    w = rates.stale_warning(closes.index.max(), s.data_dir)
+    if w:
+        warnings.append(w)
     for w in warnings[:10]:
         log("  Uyarı: " + w)
     return Context(s, uni, daily, ind, regime if regime is not None else pd.Series(dtype=bool),
-                   sigs, fund, panel, closes, xu100, usd, warnings)
+                   sigs, fund, panel, closes, xu100, usd, warnings, cash_rate)
 
 
 def data_quality(daily: dict, stm: pd.DataFrame, last: pd.Timestamp) -> list[str]:
@@ -115,10 +120,12 @@ def run_backtest(ctx: Context, log=print) -> BacktestResult:
     tu = backtest.run_trades(ctx.indicators, ctx.signals, s, bench=ctx.xu100)
     sf, su = backtest.stats_table(tf, s), backtest.stats_table(tu, s)
     groups = ctx.universe.set_index("code")["group"].to_dict()
-    pf = backtest.run_portfolio(tf, ctx.closes, s, priority=value_priority(ctx), groups=groups)
-    ps = backtest.equity_stats(pf["equity"], ctx.xu100, ctx.usdtry)
+    pf = backtest.run_portfolio(tf, ctx.closes, s, priority=value_priority(ctx), groups=groups,
+                                cash_rate=ctx.cash_rate)
+    ps = backtest.equity_stats(pf["equity"], ctx.xu100, ctx.usdtry, pf.get("cash_index"))
     ps["islem_sayisi"] = len(pf["trades"])
     ps["ort_doluluk_%"] = 100 * pf["exposure"].mean() if len(pf["exposure"]) else np.nan
+    ps["nakit_faiz_geliri_TL"] = pf.get("cash_interest", 0.0)
     return BacktestResult(tf, tu, sf, su, pf, ps)
 
 

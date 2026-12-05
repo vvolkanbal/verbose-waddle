@@ -215,12 +215,16 @@ def stats_table(trades: pd.DataFrame, s: Settings) -> pd.DataFrame:
 
 # ------------------------------------------------------------------ portföy
 def run_portfolio(trades: pd.DataFrame, closes: pd.DataFrame, s: Settings,
-                  priority: pd.Series | None = None, groups: dict | None = None) -> dict:
+                  priority: pd.Series | None = None, groups: dict | None = None,
+                  cash_rate: pd.Series | None = None) -> dict:
     """Sınırlı sermaye ile işlemleri sırayla alan portföy simülasyonu.
 
     trades: run_trades çıktısı. closes: tarih × hisse kapanış tablosu.
     priority: (code, signal_date) -> öncelik (yüksek önce), ör. ucuzluk skoru.
+    cash_rate: tarih → yıllık faiz (ondalık). Verilirse ve ``s.cash_yield`` açıksa boştaki
+    nakit, faizin ``s.cash_yield_factor`` katı kadar getiri kazanır.
     """
+    from bist.rates import cash_growth
     t = trades[trades["status"].isin(["kapali", "acik"])].copy()
     if priority is not None:
         t["prio"] = [priority.get((c, d), 0.0) for c, d in zip(t["code"], t["signal_date"])]
@@ -234,7 +238,13 @@ def run_portfolio(trades: pd.DataFrame, closes: pd.DataFrame, s: Settings,
     cash, equity_prev = s.capital, s.capital
     positions: dict[str, dict] = {}
     equity, taken, exposure = [], [], []
-    for dt in dates:
+    use_cash = cash_rate is not None and getattr(s, "cash_yield", False)
+    growth = cash_growth(dates, cash_rate, s.cash_yield_factor) if use_cash else np.ones(len(dates))
+    cash_interest = 0.0
+    for k, dt in enumerate(dates):
+        if growth[k] != 1.0 and cash > 0:
+            cash_interest += cash * (growth[k] - 1)
+            cash *= growth[k]
         for code in by_exit.pop(dt, []):
             p = positions.pop(code)
             cash += p["shares"] * p["exit_px"] * (1 - s.slippage) * (1 - s.commission)
@@ -266,10 +276,13 @@ def run_portfolio(trades: pd.DataFrame, closes: pd.DataFrame, s: Settings,
         exposure.append((dt, mtm / equity_prev if equity_prev > 0 else 0.0))
     eq = pd.Series(dict(equity), name="equity")
     return {"equity": eq, "exposure": pd.Series(dict(exposure), name="exposure"),
-            "trades": pd.DataFrame(taken), "open_positions": positions}
+            "trades": pd.DataFrame(taken), "open_positions": positions, "cash": cash,
+            "cash_interest": cash_interest,
+            "cash_index": pd.Series(np.cumprod(growth), index=dates, name="nakit") if use_cash else None}
 
 
-def equity_stats(eq: pd.Series, bench: pd.Series | None = None, usd: pd.Series | None = None) -> dict:
+def equity_stats(eq: pd.Series, bench: pd.Series | None = None, usd: pd.Series | None = None,
+                 cash_index: pd.Series | None = None) -> dict:
     if eq.empty:
         return {}
     rets = eq.pct_change().dropna()
@@ -287,6 +300,10 @@ def equity_stats(eq: pd.Series, bench: pd.Series | None = None, usd: pd.Series |
             out["xu100_toplam_%"] = 100 * (b.iloc[-1] / b.iloc[0] - 1)
             out["xu100_yillik_%"] = 100 * ((b.iloc[-1] / b.iloc[0]) ** (1 / years) - 1)
             out["xu100_en_buyuk_dusus_%"] = 100 * (b / b.cummax() - 1).min()
+    if cash_index is not None and len(cash_index.reindex(eq.index).dropna()) > 1:
+        c = cash_index.reindex(eq.index).ffill()
+        out["nakit_toplam_%"] = 100 * (c.iloc[-1] / c.iloc[0] - 1)
+        out["nakit_yillik_%"] = 100 * ((c.iloc[-1] / c.iloc[0]) ** (1 / years) - 1)
     if usd is not None:
         u = usd.reindex(eq.index).ffill()
         e_usd = (eq / u).dropna()
