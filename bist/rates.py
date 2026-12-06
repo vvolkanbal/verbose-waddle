@@ -75,6 +75,13 @@ POLICY_RATE = [
     ("2026-10-22", 36.00, ""),
 ]
 
+# PPK toplantı tarihleri (TCMB takvimi; 2026 tamamı ve 2027 ilk yarısı). Yenileri
+# ``ayarlar/ppk.csv`` dosyasına ``tarih`` sütunuyla eklenebilir.
+PPK_DATES = [
+    "2026-01-22", "2026-03-12", "2026-04-22", "2026-06-11", "2026-07-23", "2026-09-10", "2026-10-22", "2026-12-10",
+    "2027-01-21", "2027-03-18", "2027-04-22", "2027-06-10",
+]
+
 STALE_DAYS = 75  # PPK yılda 8 kez toplanır; son kayıttan bu kadar gün sonra uyarı verilir
 
 
@@ -103,6 +110,40 @@ def stale_warning(last_date: pd.Timestamp, data_dir: str | None = None) -> str |
     if gap > STALE_DAYS:
         return (f"Faiz tablosunun son kaydı {t.index.max().date()} ({gap} gün önce). Sonraki PPK kararlarını "
                 "ayarlar/faiz.csv dosyasına ekleyin; aksi halde son faiz geçerli sayılır.")
+    return None
+
+
+def ppk_dates(data_dir: str | None = None) -> pd.DatetimeIndex:
+    d = pd.DatetimeIndex(pd.to_datetime(PPK_DATES))
+    path = os.path.join(data_dir, "ayarlar", "ppk.csv") if data_dir else None
+    if path and os.path.exists(path):
+        d = d.union(pd.DatetimeIndex(pd.to_datetime(pd.read_csv(path)["tarih"])))
+    return d.sort_values()
+
+
+def next_ppk(today: pd.Timestamp, data_dir: str | None = None) -> pd.Timestamp | None:
+    d = ppk_dates(data_dir)
+    d = d[d >= pd.Timestamp(today).normalize()]
+    return d[0] if len(d) else None
+
+
+def ppk_warning(today: pd.Timestamp, data_dir: str | None = None) -> str | None:
+    """Son PPK toplantısının kararı faiz tablosunda yoksa uyarı.
+
+    Faiz değişmediyse de ``ayarlar/faiz.csv``'ye aynı faizle satır eklenmesi beklenir; böylece
+    tablonun güncel olduğu anlaşılır. Takvim listesi biterse yeni tarihlerin eklenmesi istenir.
+    """
+    today = pd.Timestamp(today).normalize()
+    dates = ppk_dates(data_dir)
+    past = dates[dates < today]  # karar 14:00'te açıklanır; ertesi gün beklenir
+    last_entry = rate_table(data_dir).index.max()
+    if len(past) and past[-1] > last_entry:
+        return (f"{past[-1].date()} PPK kararı faiz tablosuna işlenmemiş (son kayıt {last_entry.date()}). Kararı "
+                f"ayarlar/faiz.csv dosyasına 'tarih,faiz' satırı olarak ekleyin (faiz değişmediyse de); aksi halde "
+                f"nakit getirisi eski faizle hesaplanır.")
+    if len(dates) and today > dates[-1] + pd.Timedelta(days=30):
+        return (f"PPK takvimi {dates[-1].date()} tarihinde bitiyor. Yeni toplantı tarihlerini ayarlar/ppk.csv "
+                "dosyasına ekleyin; aksi halde faiz kararı uyarısı verilemez.")
     return None
 
 

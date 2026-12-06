@@ -66,9 +66,9 @@ LEVEL4_CRITERIA = {
     ],
     "kullanim": [
         ("Günlük çalışma tamamen otomatik", "tamam"),
-        ("Rapor başında sağlık satırı (son veri, uyarı sayısı, faiz tablosu güncel mi)", "eksik"),
-        ("Kâğıt portföyleri grafikle gösteren pano", "eksik"),
-        ("PPK toplantısından sonra faiz tablosu eksikse uyarı", "eksik"),
+        ("Rapor başında sağlık satırı (son veri, uyarı sayısı, faiz tablosu güncel mi)", "tamam"),
+        ("Kâğıt portföyleri grafikle gösteren pano", "tamam"),
+        ("PPK toplantısından sonra faiz tablosu eksikse uyarı", "tamam"),
     ],
 }
 
@@ -452,6 +452,26 @@ RELEASES = [
         "levels": {
             "veri": (4, "Bağımsız kaynak doğrulaması, bilanço özdeşlikleri, kurumsal işlem onarımı ve haftalık "
                         "ikinci kaynak karşılaştırması tamam."),
+        },
+    },
+    {
+        "version": "0.16.0", "date": "2026-12-06", "title": "Sağlık satırı, grafikler ve PPK uyarısı",
+        "added": [
+            "Rapor başında tek satırlık sağlık özeti: TAMAM / DİKKAT / SORUN; son veri tarihi, veri uyarısı sayısı, faiz "
+            "tablosunun son kaydı ve sonraki PPK, son ikinci kaynak karşılaştırması. SORUN: veri 3 iş gününden eski "
+            "veya hisselerin %10'undan fazlası alınamadı.",
+            "Grafikler (`bist/pano.py`): kâğıt portföylerin değeri (XU100 ve nakitle, başlangıç = 100) ve backtest "
+            "portföyü (logaritmik). `grafikler/` klasörüne yazılır ve RAPOR.md'de görünür.",
+            "PPK takvimi (2026 tamamı ve 2027 ilk yarısı; `ayarlar/ppk.csv` ile genişletilebilir). Toplantının ertesi "
+            "günü karar faiz tablosunda yoksa uyarı verilir; takvim biterse yeni tarihler istenir.",
+        ],
+        "fixed": [],
+        "findings": [
+            "Backtest portföy grafiği varsayılan strateji ayarının 2016+ döneminde XU100'ün ve nakdin altında "
+            "kaldığını açıkça gösteriyor (100 → ~516; XU100 ~1.549, nakit ~793).",
+        ],
+        "levels": {
+            "kullanim": (4, "Tamamen otomatik günlük çalışma, sağlık satırı, grafikler ve PPK uyarısı."),
         },
     },
 ]

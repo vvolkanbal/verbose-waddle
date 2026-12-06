@@ -621,3 +621,30 @@ def test_crosscheck_compare_and_failure(tmp_path):
     daily = {"THYAO": pd.DataFrame({"close": own, "close_raw": own})}
     res, warn = crosscheck.run(daily, ["THYAO"], str(tmp_path / "x.csv"), fetcher=Down(), today=date(2026, 12, 7))
     assert res is None and "yapılamadı" in warn
+
+
+def test_ppk_warning(tmp_path):
+    from bist import rates
+    assert rates.ppk_warning(pd.Timestamp("2026-12-06"), str(tmp_path)) is None
+    assert rates.ppk_warning(pd.Timestamp("2026-12-10"), str(tmp_path)) is None  # karar günü
+    w = rates.ppk_warning(pd.Timestamp("2026-12-11"), str(tmp_path))
+    assert w and "2026-12-10" in w
+    (tmp_path / "ayarlar").mkdir()
+    (tmp_path / "ayarlar" / "faiz.csv").write_text("tarih,faiz\n2026-12-10,36\n")
+    assert rates.ppk_warning(pd.Timestamp("2026-12-11"), str(tmp_path)) is None
+    assert rates.next_ppk(pd.Timestamp("2026-12-11")) == pd.Timestamp("2027-01-21")
+
+
+def test_health_line_status():
+    from types import SimpleNamespace as NS
+    from bist import otomatik
+    from bist.config import Settings
+    ctx = NS(last_date=pd.Timestamp("2026-12-04"), warnings=[], settings=Settings(data_dir="/nonexistent"),
+             current_codes={"A"}, crosscheck=None)
+    h = otomatik.health_line(ctx, None, today=pd.Timestamp("2026-12-07"))
+    assert "Sağlık: TAMAM" in h and "sonraki PPK 2026-12-10" in h
+    ctx.last_date = pd.Timestamp("2026-12-10")
+    h = otomatik.health_line(ctx, None, today=pd.Timestamp("2026-12-11"))
+    assert "DİKKAT" in h and "PPK kararı eksik" in h
+    h = otomatik.health_line(ctx, None, today=pd.Timestamp("2026-12-18"))
+    assert "SORUN" in h  # 6 iş günü eski veri

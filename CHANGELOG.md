@@ -24,7 +24,7 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 | Backtest | 3 | Doğrulanmış | Stopaj, likidite sınırı ve piyasa etkisi eklendi; borsadan çıkan şirketlerin listesi eksik olduğu için 4 değil. | 0.13.0 |
 | Sağlamlık testleri | 4 | İleri | Yedi yöntem; aşırı uyum olasılığı ve çoklu denemeye göre düzeltilmiş Sharpe nakde göre ölçülüyor. | 0.12.0 |
 | İleriye dönük takip | 2 | İşlevsel | Beş kâğıt portföy yan yana; iki tanesi önceden kaydedilmiş ileriye dönük test adayı. | 0.8.0 |
-| Kullanım ve raporlama | 3 | Doğrulanmış | Günlük çalışma tamamen otomatik; Colab defterleri isteğe bağlı inceleme için. | 0.6.0 |
+| Kullanım ve raporlama | 4 | İleri | Tamamen otomatik günlük çalışma, sağlık satırı, grafikler ve PPK uyarısı. | 0.16.0 |
 
 ### 4. seviye ölçütleri
 
@@ -52,9 +52,9 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 | İleriye dönük takip | Kayıtların zamanı değiştirilemez biçimde tutuluyor (otomatik-rapor dalının git geçmişi) | tamam |
 | İleriye dönük takip | En az bir portföyde 30 zamanında kaydedilmiş kapanan işlem | zaman |
 | Kullanım ve raporlama | Günlük çalışma tamamen otomatik | tamam |
-| Kullanım ve raporlama | Rapor başında sağlık satırı (son veri, uyarı sayısı, faiz tablosu güncel mi) | eksik |
-| Kullanım ve raporlama | Kâğıt portföyleri grafikle gösteren pano | eksik |
-| Kullanım ve raporlama | PPK toplantısından sonra faiz tablosu eksikse uyarı | eksik |
+| Kullanım ve raporlama | Rapor başında sağlık satırı (son veri, uyarı sayısı, faiz tablosu güncel mi) | tamam |
+| Kullanım ve raporlama | Kâğıt portföyleri grafikle gösteren pano | tamam |
+| Kullanım ve raporlama | PPK toplantısından sonra faiz tablosu eksikse uyarı | tamam |
 
 ### Sürümlere göre gelişim
 
@@ -77,8 +77,19 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 | 0.13.0 | 3 | 3 | 2 | 3 | 4 | 2 | 3 |
 | 0.14.0 | 3 | 4 | 2 | 3 | 4 | 2 | 3 |
 | 0.15.0 | 4 | 4 | 2 | 3 | 4 | 2 | 3 |
+| 0.16.0 | 4 | 4 | 2 | 3 | 4 | 2 | 4 |
 
 ## Sürümler
+
+### 0.16.0 — Sağlık satırı, grafikler ve PPK uyarısı (2026-12-06)
+**Eklenenler**
+- Rapor başında tek satırlık sağlık özeti: TAMAM / DİKKAT / SORUN; son veri tarihi, veri uyarısı sayısı, faiz tablosunun son kaydı ve sonraki PPK, son ikinci kaynak karşılaştırması. SORUN: veri 3 iş gününden eski veya hisselerin %10'undan fazlası alınamadı.
+- Grafikler (`bist/pano.py`): kâğıt portföylerin değeri (XU100 ve nakitle, başlangıç = 100) ve backtest portföyü (logaritmik). `grafikler/` klasörüne yazılır ve RAPOR.md'de görünür.
+- PPK takvimi (2026 tamamı ve 2027 ilk yarısı; `ayarlar/ppk.csv` ile genişletilebilir). Toplantının ertesi günü karar faiz tablosunda yoksa uyarı verilir; takvim biterse yeni tarihler istenir.
+**Bulgular**
+- Backtest portföy grafiği varsayılan strateji ayarının 2016+ döneminde XU100'ün ve nakdin altında kaldığını açıkça gösteriyor (100 → ~516; XU100 ~1.549, nakit ~793).
+**Yetenek seviyesi değişimi**
+- Kullanım ve raporlama: 4 (İleri) — Tamamen otomatik günlük çalışma, sağlık satırı, grafikler ve PPK uyarısı.
 
 ### 0.15.0 — Kurumsal işlem onarımı ve ikinci kaynak karşılaştırması (2026-12-06)
 **Eklenenler**

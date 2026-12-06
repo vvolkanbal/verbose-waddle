@@ -42,7 +42,42 @@ def md_table(df: pd.DataFrame, digits: int = 2, max_rows: int = 50) -> str:
     return "\n".join(out)
 
 
-def build_markdown(ctx, scan: dict, bt, papers: list, update_info: dict | None, repo_url: str = "") -> str:
+def health_line(ctx, update_info: dict | None, today: pd.Timestamp | None = None) -> str:
+    """Rapor başındaki tek satırlık sağlık özeti."""
+    from bist import rates
+
+    today = (today or pd.Timestamp(datetime.now(TR).date())).normalize()
+    last = ctx.last_date.normalize()
+    age = int(np.busday_count(last.date(), today.date()))  # son veriden bu yana iş günü
+    errors = len((update_info or {}).get("errors", {}))
+    n_warn = len(ctx.warnings) + (1 if errors else 0)
+    rate_last = rates.rate_table(ctx.settings.data_dir).index.max()
+    ppk_w = rates.ppk_warning(today, ctx.settings.data_dir)
+    nxt = rates.next_ppk(today, ctx.settings.data_dir)
+    xc = getattr(ctx, "crosscheck", None)
+    if xc is not None and len(xc):
+        bad = int((xc["fark_gun"] > 0).sum())
+        xc_txt = f"{pd.Timestamp(xc['tarih'].max()).date()}, {len(xc) - bad}/{len(xc)} hisse uyumlu"
+    else:
+        xc_txt = "yapılmadı"
+    n_cur = max(len(ctx.current_codes), 1)
+    if age > 3 or errors > 0.1 * n_cur:
+        status = "SORUN"
+    elif n_warn or ppk_w or (xc is not None and len(xc) and bad):
+        status = "DİKKAT"
+    else:
+        status = "TAMAM"
+    parts = [f"**Sağlık: {status}**",
+             f"son veri {last.date()}" + ("" if age <= 1 else f" ({age} iş günü önce)"),
+             f"veri uyarısı {n_warn}" + (f" (alınamayan hisse {errors})" if errors else ""),
+             f"faiz tablosu {rate_last.date()}" + (" — PPK kararı eksik" if ppk_w else " (güncel)")
+             + (f", sonraki PPK {nxt.date()}" if nxt is not None else ""),
+             f"ikinci kaynak: {xc_txt}"]
+    return " · ".join(parts)
+
+
+def build_markdown(ctx, scan: dict, bt, papers: list, update_info: dict | None, repo_url: str = "",
+                   charts: dict | None = None) -> str:
     from bist import changelog, paper, pipeline
 
     now = datetime.now(TR).strftime("%Y-%m-%d %H:%M")
@@ -54,6 +89,7 @@ def build_markdown(ctx, scan: dict, bt, papers: list, update_info: dict | None, 
         "Karar desteğidir, yatırım tavsiyesi değildir.",
         "",
     ]
+    lines += [health_line(ctx, update_info), ""]
     regime = ("**UYGUN** — XU100 200 günlük ortalamanın üstünde" if scan["regime_ok"]
               else "**UYGUN DEĞİL** — XU100 200 günlük ortalamanın altında; yeni sinyal üretilmez")
     lines += [f"**Piyasa rejimi:** {regime}", ""]
@@ -70,6 +106,8 @@ def build_markdown(ctx, scan: dict, bt, papers: list, update_info: dict | None, 
                                               "onerilen_lot", "tutar_TL"]]), ""]
         if not any_action:
             lines += ["Yeni alım yok. Açık pozisyonlar aşağıdaki stop seviyeleriyle izlenir.", ""]
+        if charts and charts.get("kagit"):
+            lines += [f"![Kâğıt portföyler]({charts['kagit']})", ""]
         lines += ["### Karşılaştırma", "", md_table(paper.compare(papers)), "",
                   "_sayılan_kapanan_: sinyal günü kaydedilmiş ve kapanmış işlem. Değerlendirme en az 20 işlemden sonra anlamlıdır.", ""]
         for r in papers:
@@ -127,6 +165,8 @@ def build_markdown(ctx, scan: dict, bt, papers: list, update_info: dict | None, 
         lines += ["## Stratejilerin geçmiş başarısı (temel filtreli)", "",
                   md_table(st[["strateji", "donem", "islem", "isabet_%", "kar_faktoru", "ort_R", "ort_fazla_getiri_%"]]), ""]
         ps = bt.portfolio_stats
+        if charts and charts.get("backtest"):
+            lines += [f"![Backtest portföyü]({charts['backtest']})", ""]
         lines += [f"Portföy simülasyonu (2016+): yıllık {ps.get('yillik_getiri_%', np.nan):.1f}% · XU100 "
                   f"{ps.get('xu100_yillik_%', np.nan):.1f}% · nakit {ps.get('nakit_yillik_%', np.nan):.1f}% · "
                   f"en büyük düşüş {ps.get('en_buyuk_dusus_%', np.nan):.1f}%", ""]
@@ -169,14 +209,24 @@ def run(data_dir: str, out_dir: str, update: bool = True, keep_days: int = 20, r
             ctx.warnings.append(f"Kâğıt portföy '{key}' güncellenemedi: {exc}")
     files = [pipeline.save_report(ctx, scan, bt)] + [paper.save_report(ctx, r) for r in papers]
     pipeline.append_signal_log(ctx, scan)
-    md = build_markdown(ctx, scan, bt, papers, info, repo_url)
+    from bist import pano
+    charts = {}
+    for key, fn in (("kagit", lambda p: pano.paper_chart(ctx, papers, p)),
+                    ("backtest", lambda p: pano.backtest_chart(ctx, bt, p))):
+        try:
+            if fn(os.path.join(out_dir, "grafikler", f"{key}.png")):
+                charts[key] = f"grafikler/{key}.png"
+        except Exception as exc:  # grafik hatası raporu durdurmasın
+            ctx.warnings.append(f"Grafik '{key}' çizilemedi: {exc}")
+    md = build_markdown(ctx, scan, bt, papers, info, repo_url, charts)
 
     os.makedirs(os.path.join(out_dir, "gecmis"), exist_ok=True)
     os.makedirs(os.path.join(out_dir, "raporlar"), exist_ok=True)
     with open(os.path.join(out_dir, "RAPOR.md"), "w", encoding="utf-8") as fh:
         fh.write(md)
     with open(os.path.join(out_dir, "gecmis", f"{scan['date'].date()}.md"), "w", encoding="utf-8") as fh:
-        fh.write(md)
+        # geçmiş kopyada grafikler o günün değil güncel grafiklerdir; bağlantı üst klasöre işaret eder
+        fh.write(md.replace("](grafikler/", "](../grafikler/"))
     for f in files:
         shutil.copy2(f, os.path.join(out_dir, "raporlar", os.path.basename(f)))
     # eski Excel dosyalarını temizle (Markdown geçmişi kalır)

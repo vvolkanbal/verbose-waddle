@@ -13,7 +13,7 @@ Program her işlem günü sabahı kendiliğinden çalışır; hiçbir şey yapma
 
 - **Ne zaman:** Salı-Cumartesi 05:50 (TR), önceki işlem gününün kapanış verisiyle; rapor genellikle 06:00 civarında hazırdır. GitHub zamanlanmış görevleri yoğun saatlerde birkaç dakika ile yarım saat gecikebilir.
 - **Ne yapar:** Veriyi günceller, ucuz hisseleri ve teknik sinyalleri tarar, üç kâğıt portföyü backtest kurallarıyla günceller ve raporu yazar.
-- **Nerede:** Depodaki `otomatik-rapor` dalı. `RAPOR.md` son günün özeti, `gecmis/` her günün raporu, `raporlar/` son 20 günün Excel dosyaları, `durum/` kâğıt portföy günlükleri (silinmemeli).
+- **Nerede:** Depodaki `otomatik-rapor` dalı. `RAPOR.md` son günün özeti (en üstte sağlık satırı: TAMAM / DİKKAT / SORUN), `grafikler/` portföy grafikleri, `gecmis/` her günün raporu, `raporlar/` son 20 günün Excel dosyaları, `durum/` kâğıt portföy günlükleri (silinmemeli).
 - **Hata olursa:** GitHub, iş akışı başarısız olduğunda depo sahibine e-posta gönderir. Elle çalıştırmak için deponun **Actions** sekmesinde *Günlük tarama → Run workflow*.
 - **Gizlilik:** Depo herkese açık olduğu için raporlar da herkese açıktır.
 - **Colab ile ilişkisi:** Colab defterleri ayrı bir veri klasörü (Drive) kullanır ve isteğe bağlı inceleme içindir. Asıl kâğıt takip kaydı otomatik çalışmadır.
@@ -91,7 +91,7 @@ Parametreler önceden sabitlenmiştir; geçmiş veriye göre ayarlanmamıştır.
 - Aynı gün hem stop hem hedef görülürse stop varsayılır. Boşluklu düşüşte çıkış AOF'tan yapılır.
 - Tavan kilitli günde alım, taban kilitli günde satım yapılmaz.
 - Maliyetler: tek yönde %0,15 komisyon ve %0,10 kayma; elde tutarken alınan temettünün %15 stopajı; portföyde pozisyon 20 günlük medyan işlem hacminin en fazla %5'i ve emir büyüklüğüne göre piyasa etkisi (günlük oynaklık × √(emir / hacim)).
-- **Nakit getirisi:** Boştaki nakit, TCMB politika faizinin %85'i kadar getiri kazanır (para piyasası fonunun vergi ve masraf sonrası getirisine tedbirli yaklaşım; oran ayarlanabilir). Faiz tablosu `bist/rates.py` içindedir. Haziran 2018 öncesinde TCMB fiilî fonlamayı geç likidite penceresinden yaptığı için o dönem yaklaşık fonlama maliyeti kullanılır. Yeni PPK kararları Drive'da `ayarlar/faiz.csv` dosyasına `tarih,faiz` satırı olarak eklenebilir (ör. `2026-12-10,35`). Son kayıttan 75 gün geçince veri uyarısı verilir. Portföy sonuçları XU100 ile birlikte yalnız nakitte durmanın getirisiyle de karşılaştırılır.
+- **Nakit getirisi:** Boştaki nakit, TCMB politika faizinin %85'i kadar getiri kazanır (para piyasası fonunun vergi ve masraf sonrası getirisine tedbirli yaklaşım; oran ayarlanabilir). Faiz tablosu `bist/rates.py` içindedir. Haziran 2018 öncesinde TCMB fiilî fonlamayı geç likidite penceresinden yaptığı için o dönem yaklaşık fonlama maliyeti kullanılır. Yeni PPK kararları Drive'da `ayarlar/faiz.csv` dosyasına `tarih,faiz` satırı olarak eklenebilir (ör. `2026-12-10,35`). PPK toplantısının ertesi günü karar tabloda yoksa (faiz değişmese de aynı faizle satır eklenmeli) veri uyarısı verilir; toplantı takvimi `bist/rates.py` içinde, yenileri `ayarlar/ppk.csv` (`tarih` sütunu) ile eklenebilir. Portföy sonuçları XU100 ile birlikte yalnız nakitte durmanın getirisiyle de karşılaştırılır.
 - **Portföy simülasyonu:** işlem başına sermayenin %1'i riske edilir. En fazla 8 pozisyon açılır, tek hisse en fazla %20 ağırlık alır ve aynı değerleme grubundan en fazla 3 hisse tutulur. Aynı gün birden fazla sinyal varsa ucuzluk skoru yüksek olan önce alınır.
 
 ### Zamanında evren (hayatta kalma yanlılığı)

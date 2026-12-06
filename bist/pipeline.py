@@ -122,7 +122,8 @@ def build_context(s: Settings, log=print) -> Context:
     warnings = data_quality({c: d for c, d in daily.items() if c in cur}, stm[stm["code"].isin(cur)] if not stm.empty else stm,
                             closes.index.max())
     cash_rate = rates.policy_rate(closes.index, s.data_dir)
-    w = rates.stale_warning(closes.index.max(), s.data_dir)
+    w = (rates.ppk_warning(max(pd.Timestamp.today(), closes.index.max()), s.data_dir)
+         or rates.stale_warning(closes.index.max(), s.data_dir))
     if w:
         warnings.append(w)
     recent = fixes[(fixes["kod"].isin(cur)) & (fixes["tarih"] > closes.index.max() - pd.Timedelta(days=365))]
