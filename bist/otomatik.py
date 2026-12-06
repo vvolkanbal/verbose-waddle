@@ -42,6 +42,26 @@ def md_table(df: pd.DataFrame, digits: int = 2, max_rows: int = 50) -> str:
     return "\n".join(out)
 
 
+CODE_BRANCH = "ccr-9f8e3eb9-tu6tz4"
+
+
+def report_links(repo_url: str) -> list[str]:
+    r, b = repo_url.rstrip("/"), CODE_BRANCH
+    return [
+        f"Geçmiş günlerin raporları: [gecmis/]({r}/tree/otomatik-rapor/gecmis) · "
+        f"Excel raporları: [raporlar/]({r}/tree/otomatik-rapor/raporlar)",
+        f"Grafikler: [kâğıt portföyler]({r}/blob/otomatik-rapor/grafikler/kagit.png) · "
+        f"[backtest]({r}/blob/otomatik-rapor/grafikler/backtest.png)",
+        f"Kâğıt takip kayıtları: [durum/gunluk]({r}/tree/otomatik-rapor/durum/gunluk) · otomatik güncelleme "
+        f"durumu: [otomatik_durum.json]({r}/blob/otomatik-rapor/durum/ayarlar/otomatik_durum.json)",
+        f"Raporların zaman kaydı: [otomatik-rapor geçmişi]({r}/commits/otomatik-rapor)",
+        f"Sürüm notları ve seviyeler: [CHANGELOG.md]({r}/blob/{b}/CHANGELOG.md) · "
+        f"program geçmişi: [kod dalı]({r}/commits/{b})",
+        f"Çalışmalar / elle çalıştırma: [Actions → Günlük tarama]({r}/actions/workflows/gunluk.yml)",
+        f"Kullanım kılavuzu: [README]({r}/blob/{b}/README.md)",
+    ]
+
+
 def health_line(ctx, update_info: dict | None, today: pd.Timestamp | None = None) -> str:
     """Rapor başındaki tek satırlık sağlık özeti."""
     from bist import rates
@@ -184,8 +204,7 @@ def build_markdown(ctx, scan: dict, bt, papers: list, update_info: dict | None, 
                   "_Tüm veriler kullanıcı müdahalesi olmadan otomatik güncellenir; güncel olmayan veri hesaplamaya "
                   "girerse yukarıdaki uyarılarda belirtilir._", ""]
     if repo_url:
-        lines += [f"Excel raporları: [raporlar klasörü]({repo_url}/tree/otomatik-rapor/raporlar) · "
-                  f"Geçmiş günler: [gecmis klasörü]({repo_url}/tree/otomatik-rapor/gecmis)", ""]
+        lines += ["## Bağlantılar", "", *[f"- {x}" for x in report_links(repo_url)], ""]
     return "\n".join(lines)
 
 

@@ -4,7 +4,22 @@ BIST 100 hisselerini temel verilere göre ucuzluk sırasına koyar. Ucuz bulunan
 
 > **Uyarı:** Bu araç karar desteğidir, yatırım tavsiyesi değildir. Geçmiş performans gelecek getiriyi garanti etmez. Kişisel kullanım içindir.
 
-**Sürüm 0.8.0** · Neyin eklendiği ve her yeteneğin hangi seviyede olduğu: [Geliştirme tarihçesi](CHANGELOG.md)
+**Sürüm 0.17.0** · Neyin eklendiği ve her yeteneğin hangi seviyede olduğu: [Geliştirme tarihçesi](CHANGELOG.md)
+
+### Bağlantılar
+
+| Ne için | Bağlantı |
+|---|---|
+| **Bugünkü rapor** (sağlık satırı, yapılacaklar, sinyaller, veri güncelliği) | [RAPOR.md](https://github.com/vvolkanbal/verbose-waddle/blob/otomatik-rapor/RAPOR.md) |
+| Portföy grafikleri | [Kâğıt portföyler](https://github.com/vvolkanbal/verbose-waddle/blob/otomatik-rapor/grafikler/kagit.png) · [Backtest](https://github.com/vvolkanbal/verbose-waddle/blob/otomatik-rapor/grafikler/backtest.png) |
+| Geçmiş günlerin raporları | [gecmis/](https://github.com/vvolkanbal/verbose-waddle/tree/otomatik-rapor/gecmis) |
+| Excel raporları (son 20 gün) | [raporlar/](https://github.com/vvolkanbal/verbose-waddle/tree/otomatik-rapor/raporlar) |
+| Kâğıt takip kayıtları ve otomatik güncelleme durumu | [durum/gunluk](https://github.com/vvolkanbal/verbose-waddle/tree/otomatik-rapor/durum/gunluk) · [durum/ayarlar](https://github.com/vvolkanbal/verbose-waddle/tree/otomatik-rapor/durum/ayarlar) |
+| Raporların değiştirilemez zaman kaydı | [otomatik-rapor dalı geçmişi](https://github.com/vvolkanbal/verbose-waddle/commits/otomatik-rapor) |
+| Sürüm notları ve yetenek seviyeleri | [CHANGELOG.md](https://github.com/vvolkanbal/verbose-waddle/blob/ccr-9f8e3eb9-tu6tz4/CHANGELOG.md) |
+| Program değişiklik geçmişi | [Kod dalı geçmişi](https://github.com/vvolkanbal/verbose-waddle/commits/ccr-9f8e3eb9-tu6tz4) |
+| Günlük çalışmalar / elle çalıştırma | [Actions → Günlük tarama](https://github.com/vvolkanbal/verbose-waddle/actions/workflows/gunluk.yml) (*Run workflow*) |
+| Colab defterleri (isteğe bağlı) | [Günlük tarama](https://colab.research.google.com/github/vvolkanbal/verbose-waddle/blob/ccr-9f8e3eb9-tu6tz4/notebooks/01_gunluk_tarama.ipynb) · [Backtest](https://colab.research.google.com/github/vvolkanbal/verbose-waddle/blob/ccr-9f8e3eb9-tu6tz4/notebooks/02_backtest.ipynb) |
 
 ## Otomatik günlük rapor
 
