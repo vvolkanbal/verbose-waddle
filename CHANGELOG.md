@@ -23,7 +23,7 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 | Teknik sinyal | 2 | İşlevsel | Düzeltilmiş evrende kırılımın endekse göre fazla getirisi sıfıra yakın; diğer stratejiler negatif. | 0.7.0 |
 | Backtest | 3 | Doğrulanmış | Hayatta kalma yanlılığı büyük ölçüde azaltıldı; kotasyondan çıkan şirketlerin verisi olmadığı ve evren resmî listenin tahmini olduğu için tam giderilmedi. | 0.7.0 |
 | Sağlamlık testleri | 3 | Doğrulanmış | Altı yöntem birim testli. Hayatta kalma yanlılığı düzeltmesi geçmiş endeks listesi gerektirdiği için yok. | 0.3.0 |
-| İleriye dönük takip | 2 | İşlevsel | Üç portföy yan yana; canlı piyasada henüz işlem birikmedi. | 0.4.0 |
+| İleriye dönük takip | 2 | İşlevsel | Beş kâğıt portföy yan yana; iki tanesi önceden kaydedilmiş ileriye dönük test adayı. | 0.8.0 |
 | Kullanım ve raporlama | 3 | Doğrulanmış | Günlük çalışma tamamen otomatik; Colab defterleri isteğe bağlı inceleme için. | 0.6.0 |
 
 ### Sürümlere göre gelişim
@@ -38,8 +38,16 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 | 0.5.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 | 0.6.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 | 0.7.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
+| 0.8.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 
 ## Sürümler
+
+### 0.8.0 — İleriye dönük test adayları (2026-12-06)
+**Eklenenler**
+- İki yeni kâğıt portföy: 'Kırılım + kalite ≥ 70 (hedefsiz)' ve 'Ucuz + hisse trendi (hedefsiz)'. Kurallar geçmiş sonuçlarına bakılmadan önce sabitlendi ve yalnız gelecek veriyle değerlendirilecek (geçmiş veride aşırı uyumu önlemek için).
+- Yeni strateji 'Ucuz + hisse trendi': kapanış ve SMA50, SMA200'ün üstündeyken ucuz hisseye girilir; backtest defterinde de seçilebilir.
+**Yetenek seviyesi değişimi**
+- İleriye dönük takip: 2 (İşlevsel) — Beş kâğıt portföy yan yana; iki tanesi önceden kaydedilmiş ileriye dönük test adayı.
 
 ### 0.7.0 — Hayatta kalma yanlılığı düzeltmesi: zamanında evren (2026-12-06)
 **Eklenenler**

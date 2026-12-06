@@ -71,7 +71,7 @@ class Settings:
     oos_start: str = "2023-01-01"  # örneklem dışı dönemin başlangıcı
 
     # --- Kâğıt üzerinde takip (ileriye dönük test) ---
-    paper_variants: tuple = ("kirilim", "kirilim_hedefsiz", "ucuz_rejim")  # bkz. bist/paper.py VARIANTS
+    paper_variants: tuple = ("kirilim", "kirilim_hedefsiz", "ucuz_rejim", "kirilim_kalite", "ucuz_trend")  # bkz. bist/paper.py VARIANTS
     paper_min_trades: int = 20  # bu sayıdan az kapanan işlemle değerlendirme yapılmaz
     paper_go_trades: int = 30  # gerçek paraya geçişi düşünmek için asgari işlem
     paper_go_profit_factor: float = 1.2

@@ -40,11 +40,20 @@ def ucuz_rejim(d: pd.DataFrame) -> pd.Series:
     return d["atr14"].notna() & (d["atr14"] > 0)
 
 
+def ucuz_trend(d: pd.DataFrame) -> pd.Series:
+    """Teknik sinyal yok; hissenin kendi uzun vadeli trendi yukarıyken her gün aday:
+    kapanış ve SMA50, SMA200'ün üstünde. Temel filtre ve rejimle birlikte kullanılır;
+    pozisyon kapanınca koşul sürüyorsa yeniden girilir.
+    """
+    return (d["close"] > d["sma200"]) & (d["sma50"] > d["sma200"]) & (d["atr14"] > 0)
+
+
 STRATEGIES = {
     "trend_donusu": trend_donusu,
     "kirilim": kirilim,
     "geri_cekilme": geri_cekilme,
     "ucuz_rejim": ucuz_rejim,
+    "ucuz_trend": ucuz_trend,
 }
 
 STRATEGY_LABELS = {
@@ -52,6 +61,7 @@ STRATEGY_LABELS = {
     "kirilim": "Kırılım",
     "geri_cekilme": "Trendde geri çekilme",
     "ucuz_rejim": "Ucuz + rejim (teknik sinyalsiz)",
+    "ucuz_trend": "Ucuz + hisse trendi",
 }
 
 

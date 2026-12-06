@@ -4,7 +4,7 @@ BIST 100 hisselerini temel verilere göre ucuzluk sırasına koyar. Ucuz bulunan
 
 > **Uyarı:** Bu araç karar desteğidir, yatırım tavsiyesi değildir. Geçmiş performans gelecek getiriyi garanti etmez. Kişisel kullanım içindir.
 
-**Sürüm 0.7.0** · Neyin eklendiği ve her yeteneğin hangi seviyede olduğu: [Geliştirme tarihçesi](CHANGELOG.md)
+**Sürüm 0.8.0** · Neyin eklendiği ve her yeteneğin hangi seviyede olduğu: [Geliştirme tarihçesi](CHANGELOG.md)
 
 ## Otomatik günlük rapor
 
@@ -109,6 +109,7 @@ Backtest geçmişe bakar ve aşırı uyum riski taşır. Gerçek parayla başlam
   - *Kırılım (4 ATR hedef)*: varsayılan kurallar.
   - *Kırılım (hedefsiz)*: çıkış yalnız stop, iz süren stop ve süre sınırıyla. Sağlamlık testlerinde daha iyi sonuç verdi; canlı veride doğrulanması için ayrı izlenir.
   - *Ucuz + rejim (hedefsiz)*: teknik sinyal kullanmaz; temel filtreden geçen hisseye piyasa olumluyken girer. Teknik sinyalin katkısını ölçmek için kıyas portföyüdür.
+  - *Kırılım + kalite ≥ 70 (hedefsiz)* ve *Ucuz + hisse trendi (hedefsiz)*: 6 Aralık 2026'da, geçmiş sonuçlarına bakılmadan tanımlanan ileriye dönük test adaylarıdır. Geçmiş veride ayarlanmadıkları için yalnız gelecek veriyle değerlendirilirler; kuralları değiştirilmez, değişiklik yeni portföy olarak eklenir.
 - **Kurallar:** Sinyaller temel filtre, piyasa rejimi, giriş, stop, iz süren stop, hedef, süre sınırı ve portföy sınırları dahil backtest ile aynı kodla simüle edilir.
 - **Günlük çıktı:** Yarın alınacak hisseler ve önerilen lot, açık pozisyonlar ve yarınki stop seviyeleri, kapanan işlemler, portföy değeri ve XU100 kıyası. Excel raporu `raporlar/kagit_takip_<tarih>.xlsx` dosyasına yazılır.
 - **Dürüstlük kaydı:** Her sinyalin ilk görüldüğü an `gunluk/kagit_gunlugu.csv` dosyasına yazılır. Defter sinyal günü çalıştırılmadıysa sinyal *sonradan* diye işaretlenir ve değerlendirmeye katılmaz.

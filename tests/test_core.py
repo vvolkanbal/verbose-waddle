@@ -391,3 +391,15 @@ def test_membership_uses_only_past_data():
     daily["B"].loc["2024-01-01":, ["volume", "mcap"]] = 1000.0  # çeyrek başından sonra artış görülmemeli
     mem = membership.estimate_membership(daily, current=[], start="2024-01-01", size=1, lookback=20, min_history=20)
     assert set(mem.loc[mem["date"] == pd.Timestamp("2024-01-01"), "code"]) == {"A"}
+
+
+def test_preregistered_variants_and_quality_filter():
+    from bist import paper
+    from types import SimpleNamespace
+    from bist.pipeline import cheap_map
+    assert paper.VARIANTS["kirilim_kalite"]["min_quality"] == 70
+    assert "ucuz_trend" in strategies.STRATEGIES
+    p = pd.DataFrame({"date": pd.to_datetime(["2024-01-02"] * 2), "code": ["A", "B"],
+                      "is_cheap": [True, True], "quality": [80.0, 60.0]})
+    m = cheap_map(SimpleNamespace(panel=p), min_quality=70)
+    assert bool(m["A"].iloc[0]) and not bool(m["B"].iloc[0])

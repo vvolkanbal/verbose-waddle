@@ -143,6 +143,8 @@ fig = report.plot_equity(bt.portfolio["equity"], ctx.xu100, ctx.usdtry, cash=bt.
 KIRILIM_4ATR_HEDEF = True  #@param {type:"boolean"}
 KIRILIM_HEDEFSIZ = True  #@param {type:"boolean"}
 UCUZ_REJIM_HEDEFSIZ = True  #@param {type:"boolean"}
+KIRILIM_KALITE70 = True  #@param {type:"boolean"}
+UCUZ_HISSE_TRENDI = True  #@param {type:"boolean"}
 #@markdown *Ucuz + rejim:* teknik sinyal kullanmaz; ucuz hisseleri piyasa olumluyken alır, iz süren stopla çıkar.
 KAGIT_SERMAYE_TL = 100000  #@param {type:"number"}
 #@markdown Sermaye yalnız bir portföyün ilk çalıştırmasında (veya sıfırlamada) kullanılır.
@@ -151,7 +153,8 @@ KAGIT_SIFIRLA = False  #@param {type:"boolean"}
 AYRINTI_GOSTER = True  #@param {type:"boolean"}
 from bist import paper, report
 secili_portfoyler = [k for k, v in {"kirilim": KIRILIM_4ATR_HEDEF, "kirilim_hedefsiz": KIRILIM_HEDEFSIZ,
-                                    "ucuz_rejim": UCUZ_REJIM_HEDEFSIZ}.items() if v]
+                                    "ucuz_rejim": UCUZ_REJIM_HEDEFSIZ, "kirilim_kalite": KIRILIM_KALITE70,
+                                    "ucuz_trend": UCUZ_HISSE_TRENDI}.items() if v]
 kagitlar = [paper.track(ctx, k, capital=KAGIT_SERMAYE_TL, reset=KAGIT_SIFIRLA) for k in secili_portfoyler]
 if not kagitlar:
     print("Kâğıt üzerinde takip kapalı (hiçbir portföy seçilmedi).")
@@ -208,6 +211,7 @@ TREND_DONUSU = True  #@param {type:"boolean"}
 KIRILIM = True  #@param {type:"boolean"}
 GERI_CEKILME = True  #@param {type:"boolean"}
 UCUZ_REJIM = False  #@param {type:"boolean"}
+UCUZ_TREND = False  #@param {type:"boolean"}
 #@markdown *Ucuz + rejim:* teknik sinyalsiz kıyas stratejisi; ucuz hisseye piyasa olumluyken girer.
 STOP_ATR = 2.0  #@param {type:"number"}
 IZ_STOP_ATR = 3.0  #@param {type:"number"}
@@ -229,7 +233,7 @@ PIYASA_REJIM_FILTRESI = True  #@param {type:"boolean"}
 NAKIT_FAIZI = True  #@param {type:"boolean"}
 NAKIT_FAIZ_ORANI = 0.85  #@param {type:"number"}
 #@markdown Boştaki nakit, TCMB politika faizinin bu oranı kadar getiri kazanır (vergi ve masraf sonrası para piyasası fonu varsayımı).
-secili = [k for k, v in {"trend_donusu": TREND_DONUSU, "kirilim": KIRILIM, "geri_cekilme": GERI_CEKILME, "ucuz_rejim": UCUZ_REJIM}.items() if v]
+secili = [k for k, v in {"trend_donusu": TREND_DONUSU, "kirilim": KIRILIM, "geri_cekilme": GERI_CEKILME, "ucuz_rejim": UCUZ_REJIM, "ucuz_trend": UCUZ_TREND}.items() if v]
 from bist import load_settings
 ayar = load_settings(
     VERI_KLASORU, strategies=secili, stop_atr=STOP_ATR, trail_atr=IZ_STOP_ATR, target_atr=HEDEF_ATR,

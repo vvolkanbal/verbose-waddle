@@ -40,6 +40,12 @@ VARIANTS = {
     "kirilim_hedefsiz": {"label": "Kırılım (hedefsiz)", "strategies": ("kirilim",), "overrides": {"target_atr": 0.0}},
     "ucuz_rejim": {"label": "Ucuz + rejim (hedefsiz, teknik sinyalsiz)", "strategies": ("ucuz_rejim",),
                    "overrides": {"target_atr": 0.0}},
+    # 2026-12-06'da, geçmiş sonuçlarına bakılmadan önce tanımlanan ileriye dönük test adayları.
+    # Kuralları değiştirmeyin; değişiklik yeni bir portföy olarak eklenmelidir.
+    "kirilim_kalite": {"label": "Kırılım + kalite ≥ 70 (hedefsiz)", "strategies": ("kirilim",),
+                       "overrides": {"target_atr": 0.0}, "min_quality": 70.0},
+    "ucuz_trend": {"label": "Ucuz + hisse trendi (hedefsiz)", "strategies": ("ucuz_trend",),
+                   "overrides": {"target_atr": 0.0}},
 }
 
 
@@ -182,7 +188,7 @@ def track(ctx, variant: str = "kirilim", start: str | None = None, capital: floa
         notes.append(f"Başlangıç tarihi ({p_start.date()}) son veri gününden sonra.")
 
     sigs = _paper_signals(ctx, names)
-    cheap = cheap_map(ctx)
+    cheap = cheap_map(ctx, spec.get("min_quality"))
     prio = value_priority(ctx)
     groups = ctx.universe.set_index("code")["group"].to_dict()
     company = ctx.universe.set_index("code")["company"].to_dict() if "company" in ctx.universe else {}

@@ -120,9 +120,14 @@ def data_quality(daily: dict, stm: pd.DataFrame, last: pd.Timestamp) -> list[str
     return out
 
 
-def cheap_map(ctx: Context) -> dict[str, pd.Series]:
+def cheap_map(ctx: Context, min_quality: float | None = None) -> dict[str, pd.Series]:
+    """Hisse → gün bazında "ucuz" bayrağı. min_quality verilirse kalite eşiği ayrıca sıkılaştırılır."""
     p = ctx.panel
-    return {c: g.set_index("date")["is_cheap"] for c, g in p.groupby("code")}
+    flag = p["is_cheap"]
+    if min_quality is not None:
+        flag = flag & (p["quality"] >= min_quality)
+    p = p.assign(_ok=flag.fillna(False).astype(bool))
+    return {c: g.set_index("date")["_ok"] for c, g in p.groupby("code")}
 
 
 def value_priority(ctx: Context) -> dict:

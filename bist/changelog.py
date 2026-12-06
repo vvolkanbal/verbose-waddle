@@ -198,6 +198,18 @@ RELEASES = [
             "teknik": (2, "Düzeltilmiş evrende kırılımın endekse göre fazla getirisi sıfıra yakın; diğer stratejiler negatif."),
         },
     },
+    {
+        "version": "0.8.0", "date": "2026-12-06", "title": "İleriye dönük test adayları",
+        "added": [
+            "İki yeni kâğıt portföy: 'Kırılım + kalite ≥ 70 (hedefsiz)' ve 'Ucuz + hisse trendi (hedefsiz)'. Kurallar geçmiş "
+            "sonuçlarına bakılmadan önce sabitlendi ve yalnız gelecek veriyle değerlendirilecek (geçmiş veride aşırı uyumu önlemek için).",
+            "Yeni strateji 'Ucuz + hisse trendi': kapanış ve SMA50, SMA200'ün üstündeyken ucuz hisseye girilir; backtest defterinde de seçilebilir.",
+        ],
+        "fixed": [],
+        "levels": {
+            "takip": (2, "Beş kâğıt portföy yan yana; iki tanesi önceden kaydedilmiş ileriye dönük test adayı."),
+        },
+    },
 ]
 
 PLANNED = [
