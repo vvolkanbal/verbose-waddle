@@ -217,7 +217,6 @@ def run(data_dir: str, out_dir: str, update: bool = True, keep_days: int = 20, r
                                f"verisiyle yapıldı ({price['deneme']} kez beklenip yeniden denendi; resmî tatil veya "
                                "kaynak gecikmesi olabilir).")
     ctx.auto_notes = notes
-    ctx.freshness = auto.freshness_table(ctx, info, price)
     xcheck = None
     if update:
         from bist.data import crosscheck
@@ -228,6 +227,7 @@ def run(data_dir: str, out_dir: str, update: bool = True, keep_days: int = 20, r
         except Exception as exc:  # karşılaştırma hatası raporu durdurmasın
             ctx.warnings.append(f"İkinci kaynak karşılaştırması hata verdi: {exc}")
     ctx.crosscheck = xcheck
+    ctx.freshness = auto.freshness_table(ctx, info, price)
     bt = pipeline.run_backtest(ctx, log=log)
     scan = pipeline.daily_scan(ctx, bt)
     papers = []
