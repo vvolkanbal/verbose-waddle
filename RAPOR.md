@@ -1,6 +1,6 @@
 # BIST 100 günlük rapor — 2026-12-04
 
-Oluşturulma: 2026-12-07 00:31 (TR) · Program sürümü 0.17.0 · Karar desteğidir, yatırım tavsiyesi değildir.
+Oluşturulma: 2026-12-07 00:45 (TR) · Program sürümü 0.17.0 · Karar desteğidir, yatırım tavsiyesi değildir.
 
 **Sağlık: TAMAM** · son veri 2026-12-04 · veri uyarısı 0 · faiz tablosu 2026-10-22 (güncel), sonraki PPK 2026-12-10 · ikinci kaynak: 2026-12-07, 10/10 hisse uyumlu
 
@@ -133,4 +133,12 @@ Yok.
 
 _Tüm veriler kullanıcı müdahalesi olmadan otomatik güncellenir; güncel olmayan veri hesaplamaya girerse yukarıdaki uyarılarda belirtilir._
 
-Excel raporları: [raporlar klasörü](https://github.com/vvolkanbal/verbose-waddle/tree/otomatik-rapor/raporlar) · Geçmiş günler: [gecmis klasörü](https://github.com/vvolkanbal/verbose-waddle/tree/otomatik-rapor/gecmis)
+## Bağlantılar
+
+- Geçmiş günlerin raporları: [gecmis/](https://github.com/vvolkanbal/verbose-waddle/tree/otomatik-rapor/gecmis) · Excel raporları: [raporlar/](https://github.com/vvolkanbal/verbose-waddle/tree/otomatik-rapor/raporlar)
+- Grafikler: [kâğıt portföyler](https://github.com/vvolkanbal/verbose-waddle/blob/otomatik-rapor/grafikler/kagit.png) · [backtest](https://github.com/vvolkanbal/verbose-waddle/blob/otomatik-rapor/grafikler/backtest.png)
+- Kâğıt takip kayıtları: [durum/gunluk](https://github.com/vvolkanbal/verbose-waddle/tree/otomatik-rapor/durum/gunluk) · otomatik güncelleme durumu: [otomatik_durum.json](https://github.com/vvolkanbal/verbose-waddle/blob/otomatik-rapor/durum/ayarlar/otomatik_durum.json)
+- Raporların zaman kaydı: [otomatik-rapor geçmişi](https://github.com/vvolkanbal/verbose-waddle/commits/otomatik-rapor)
+- Sürüm notları ve seviyeler: [CHANGELOG.md](https://github.com/vvolkanbal/verbose-waddle/blob/ccr-9f8e3eb9-tu6tz4/CHANGELOG.md) · program geçmişi: [kod dalı](https://github.com/vvolkanbal/verbose-waddle/commits/ccr-9f8e3eb9-tu6tz4)
+- Çalışmalar / elle çalıştırma: [Actions → Günlük tarama](https://github.com/vvolkanbal/verbose-waddle/actions/workflows/gunluk.yml)
+- Kullanım kılavuzu: [README](https://github.com/vvolkanbal/verbose-waddle/blob/ccr-9f8e3eb9-tu6tz4/README.md)
