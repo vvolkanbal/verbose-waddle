@@ -143,7 +143,8 @@ Hayatta kalma yanlılığı zamanında evrenle azaltılmıştır (yukarıya bak�
 - **Enflasyon muhasebesi (TMS 29):** Veri kaynağı 2022 ve sonrası yıllık satırları sonradan yeniden düzenlenmiş rakamlarla tutar; bunlar açıklandıkları gün bilinmediği için kullanılmaz (`restated_annual_from`). Ara dönemlerde son 12 ay rakamı "yılbaşından beri × 12 / ay" olarak tahmin edilir; mevsimsel şirketlerde (ör. 1. çeyreği zayıf olanlar) bu tahmin sapabilir. Ara dönem rakamlarının da sonradan değiştirilip değiştirilmediği doğrulanamadı.
 - **Nominal getiri yanıltıcıdır:** TL bazında getiri enflasyon nedeniyle şişkin görünür. Değerlendirmede *endekse göre fazla getiri* ve *USD bazında* sonuçlar esas alınmalıdır.
 - **Nakit getirisi yaklaşıktır:** Politika faizinin sabit bir oranı kullanılır; gerçek fon getirisi, vergi ve masraflar zamanla değişir.
-- **Kapsam:** Temettü verimi ve holdinglerin net aktif değeri hesaplanmaz. Haber, yönetim kalitesi ve bilanço dipnotları değerlendirilmez.
+- **Ek göstergeler bilgi amaçlıdır:** Temettü verimi, PEG ve holding iskontosu ucuzluk skoruna katılmaz. Holding iskontosu yalnız borsadaki iştiraklerle hesaplanır ve pay oranları geçmiş için sabit varsayılır (`bist/extras.py`, `ayarlar/holding_paylari.csv`).
+- **Kapsam:** Haber, yönetim kalitesi ve bilanço dipnotları değerlendirilmez.
 
 ## Yerel bilgisayarda çalıştırma (isteğe bağlı)
 

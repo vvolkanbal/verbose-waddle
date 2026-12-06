@@ -249,11 +249,34 @@ RELEASES = [
             "backtest": (3, "Bağımsız denetimde bulunan muhasebe hatası düzeltildi; mali tablo geleceğe bakması giderildi."),
         },
     },
+    {
+        "version": "0.10.0", "date": "2026-12-06", "title": "Temettü verimi, PEG ve holding iskontosu",
+        "added": [
+            "Temettü verimi (son 12 ay): fiyat verisindeki düzeltme katsayısından, ek kaynak gerekmeden ve zamanında hesaplanır. "
+            "Bedelsiz/bedelli gibi sermaye işlemleri ayıklanır. Nakit akış tablosundaki ödenen temettülerle tutarlı çıktı "
+            "(ör. TUPRS %5,1 / %6,3, ISMEN %12,8 / %15,4; tablo azınlık paylarına ödenenleri de içerdiği için biraz yüksektir).",
+            "PEG (USD): F/K ÷ USD bazında yıllık kâr büyümesi (%); yalnız büyüme en az %5 ise.",
+            "Holding iskontosu (yalnız borsadaki iştirakler) ve iskontonun son 3 yıldaki yüzdelik yeri: SAHOL ve KCHOL. "
+            "Pay oranları kaynaklarıyla birlikte koddadır; `ayarlar/holding_paylari.csv` ile düzeltilebilir veya holding eklenebilir.",
+            "Üçü de ucuzluk sıralamasında, Excel raporunda ('Holding iskontosu' sayfası) ve günlük RAPOR.md'de gösterilir.",
+        ],
+        "fixed": [],
+        "findings": [
+            "Bu göstergeler bilgi amaçlıdır; ucuzluk skoruna ve stratejilere katılmadı. Geçmiş veride denenip iyi görüneni "
+            "seçmek aşırı uyum riski taşır; eklenmeleri ileriye dönük test olarak ayrıca karar gerektirir.",
+            "Holding iskontosu yayımlanan NAD iskontolarından düşüktür (ör. SAHOL ~%38, şirket sunumunda ~%57): halka açık "
+            "olmayan iştirakler ve holdingin net nakdi dahil değildir. Seviyesinden çok kendi geçmişine göre konumu anlamlıdır.",
+            "KCHOL'da ARCLK ve YKBNK payları doğrulanmadı; KAP ortaklık yapısından kontrol edilmeli.",
+        ],
+        "levels": {
+            "temel": (3, "Çarpanlara temettü verimi, PEG ve holding iskontosu eklendi; mali tablo geleceğe bakması giderildi."),
+        },
+    },
 ]
 
 PLANNED = [
     "Resmî geçmiş BIST 100 bileşen listeleriyle (KAP dönem değişikliği duyuruları) evren tahmininin doğrulanması.",
-    "Temettü verimi ve holdinglerde net aktif değer iskontosu.",
+    "Holding iskontosuna halka açık olmayan iştirakler ve holding net nakdi; diğer holdingler (DOHOL, AGHOL, ALARK).",
     "PPK kararlarının faiz tablosuna otomatik eklenmesi.",
 ]
 

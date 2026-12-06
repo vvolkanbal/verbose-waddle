@@ -104,7 +104,13 @@ def build_markdown(ctx, scan: dict, bt, papers: list, update_info: dict | None, 
     n_cheap = int((t["Ucuz mu"] == "EVET").sum())
     lines += [f"## Ucuzluk sıralaması (ilk 20; ucuz kabul edilen {n_cheap}/{len(t)})", "",
               md_table(t.head(20)[["Kod", "Şirket", "Model grubu", "Ucuzluk skoru", "Kalite skoru", "Ucuz mu",
-                                   "F/K", "PD/DD", "FD/FAVÖK"]]), ""]
+                                   "F/K", "PD/DD", "FD/FAVÖK", "Temettü verimi %", "PEG (USD)"]]), ""]
+    hold = t[t["Holding iskontosu %"].notna()] if "Holding iskontosu %" in t else t.iloc[:0]
+    if len(hold):
+        lines += ["### Holding iskontosu (yalnız borsadaki iştirakler)", "",
+                  md_table(hold[["Kod", "Şirket", "Holding iskontosu %", "İskonto 3 yıllık yüzdelik"]]), "",
+                  "_Yüzdelik 1'e yakınsa iskonto son 3 yılın en genişlerinden (görece ucuz). Pay oranları ve "
+                  "kaynakları Excel raporundaki 'Holding iskontosu' sayfasında._", ""]
 
     # backtest özeti
     if bt is not None:

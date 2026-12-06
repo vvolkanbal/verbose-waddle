@@ -10,7 +10,7 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
-from bist import backtest, fundamental, rates, strategies, technical
+from bist import backtest, extras, fundamental, rates, strategies, technical
 from bist.config import Settings
 from bist.data import membership as membership_mod
 from bist.data.store import Store
@@ -32,6 +32,7 @@ class Context:
     warnings: list = field(default_factory=list)
     cash_rate: pd.Series | None = None  # günlük yıllık politika faizi (ondalık)
     membership: pd.DataFrame | None = None  # zamanında evren üyeliği (çeyreklik)
+    extra_daily: dict = field(default_factory=dict)  # evren dışı holding iştirakleri (yalnız piyasa değeri için)
 
     @property
     def current_codes(self) -> set:
@@ -97,6 +98,14 @@ def build_context(s: Settings, log=print) -> Context:
             sigs[code] = sigs[code].mul(member[code].reindex(sigs[code].index).fillna(False), axis=0).astype(bool)
     fund = fundamental.build_fundamentals(stm, daily, s)
     panel = fundamental.daily_panel(fund, daily, uni, s, member)
+    extra_daily = {}
+    for c in set(extras.stake_table(s.data_dir)["istirak"]) - set(daily):
+        d = store.daily(c)
+        if d is not None and not d.empty:
+            extra_daily[c] = drop_non_trading(d)
+    if not panel.empty:
+        panel = extras.add_to_panel(panel, daily, {c: d["mcap"] for c, d in extra_daily.items() if "mcap" in d},
+                                    s.data_dir, s.history_window_days)
     closes = pd.DataFrame({c: d["close"] for c, d in ind.items()}).sort_index()
     cur = set(uni.loc[uni["current"], "code"])
     warnings = data_quality({c: d for c, d in daily.items() if c in cur}, stm[stm["code"].isin(cur)] if not stm.empty else stm,
@@ -108,7 +117,7 @@ def build_context(s: Settings, log=print) -> Context:
     for w in warnings[:10]:
         log("  Uyarı: " + w)
     return Context(s, uni, daily, ind, regime if regime is not None else pd.Series(dtype=bool),
-                   sigs, fund, panel, closes, xu100, usd, warnings, cash_rate, mem)
+                   sigs, fund, panel, closes, xu100, usd, warnings, cash_rate, mem, extra_daily)
 
 
 def data_quality(daily: dict, stm: pd.DataFrame, last: pd.Timestamp) -> list[str]:
@@ -266,13 +275,18 @@ RANKING_COLS = {
     "close": "Kapanış", "value_score": "Ucuzluk skoru", "quality": "Kalite skoru",
     "is_cheap": "Ucuz mu", "pe": "F/K", "pb": "PD/DD", "ev_ebitda": "FD/FAVÖK",
     "ev_sales": "FD/Satış", "roe": "ÖzK kârlılığı", "revenue_growth_usd": "Satış büyümesi (USD)",
-    "earnings_growth_usd": "Kâr büyümesi (USD)", "period": "Son mali dönem",
+    "earnings_growth_usd": "Kâr büyümesi (USD)", "div_yield": "Temettü verimi %",
+    "peg_usd": "PEG (USD)", "nav_discount": "Holding iskontosu %",
+    "nav_discount_pct": "İskonto 3 yıllık yüzdelik", "period": "Son mali dönem",
 }
 
 
 def ranking_table(ranking: pd.DataFrame) -> pd.DataFrame:
     t = ranking[[c for c in RANKING_COLS if c in ranking]].rename(columns=RANKING_COLS)
     t["Ucuz mu"] = t["Ucuz mu"].map({True: "EVET", False: ""})
+    for c in ("Temettü verimi %", "Holding iskontosu %"):
+        if c in t:
+            t[c] = t[c] * 100
     return t
 
 
@@ -283,6 +297,7 @@ def save_report(ctx: Context, scan: dict, bt: BacktestResult | None, name: str =
         sig = scan["signals"].drop(columns=["_strat"], errors="ignore")
         sig.to_excel(xw, sheet_name="Sinyaller", index=False)
         ranking_table(scan["ranking"]).to_excel(xw, sheet_name="Ucuzluk sıralaması", index=False)
+        extras.holding_report(ctx).to_excel(xw, sheet_name="Holding iskontosu", index=False)
         if bt is not None:
             bt.stats_filtered.to_excel(xw, sheet_name="Backtest (filtreli)", index=False)
             bt.stats_unfiltered.to_excel(xw, sheet_name="Backtest (filtresiz)", index=False)

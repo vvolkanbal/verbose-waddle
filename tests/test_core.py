@@ -462,3 +462,34 @@ def test_seasonal_share_from_clean_years():
     sh = fundamental.seasonal_share(w, 2022)
     assert sh[-1] == pytest.approx(0.2)  # 1. çeyrek yıllık gelirin %20'si
     assert sh[1] == pytest.approx(1.0)
+
+
+# ------------------------------------------------------------------ ek göstergeler (0.10.0)
+def test_dividend_detection_skips_capital_events():
+    from bist import extras
+    idx = pd.bdate_range("2025-01-01", periods=400)
+    raw = pd.Series(100.0, index=idx)
+    k = pd.Series(1.0, index=idx)
+    raw.iloc[100:] = 95.0
+    k.iloc[:100] = 0.95  # 5 TL nakit temettü (hak kullanım 100. gün)
+    raw.iloc[200:] = 47.5
+    k.iloc[:200] *= 0.5  # %100 bedelsiz; sermaye bir gün önce değişiyor
+    cap = pd.Series(1e9, index=idx)
+    cap.iloc[199:] = 2e9
+    d = pd.DataFrame({"close_raw": raw, "close": raw * k, "capital": cap})
+    ev = extras.dividend_events(d)
+    assert list(ev.index) == [idx[100]]
+    y = extras.dividend_yield(d)
+    assert y.iloc[150] == pytest.approx(5 / 95.0, rel=1e-6)
+    assert y.iloc[-1] == pytest.approx(0.0)  # 365 gün geçti
+
+
+def test_holding_discount_and_peg():
+    from bist import extras
+    idx = pd.bdate_range("2025-01-01", periods=5)
+    mcap = {"H": pd.Series(60.0, index=idx), "A": pd.Series(100.0, index=idx), "B": pd.Series(100.0, index=idx)}
+    st = pd.DataFrame({"holding": ["H", "H"], "istirak": ["A", "B"], "pay": [50.0, 50.0]})
+    assert extras.holding_discount(mcap, st)["H"].iloc[-1] == pytest.approx(0.4)
+    assert "H" not in extras.holding_discount({"H": mcap["H"], "A": mcap["A"]}, st)  # eksik iştirak: hesaplanmaz
+    pg = extras.peg(pd.Series([10.0, 10.0, -5.0]), pd.Series([0.20, 0.01, 0.30]))
+    assert pg.iloc[0] == pytest.approx(0.5) and np.isnan(pg.iloc[1]) and np.isnan(pg.iloc[2])
