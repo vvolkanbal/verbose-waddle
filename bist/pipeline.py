@@ -13,6 +13,7 @@ import pandas as pd
 from bist import backtest, extras, fundamental, rates, strategies, technical
 from bist.config import Settings
 from bist.data import membership as membership_mod
+from bist.data.clean import repair_corporate_actions
 from bist.data.store import Store
 
 
@@ -33,6 +34,8 @@ class Context:
     cash_rate: pd.Series | None = None  # günlük yıllık politika faizi (ondalık)
     membership: pd.DataFrame | None = None  # zamanında evren üyeliği (çeyreklik)
     extra_daily: dict = field(default_factory=dict)  # evren dışı holding iştirakleri (yalnız piyasa değeri için)
+    corporate_fixes: pd.DataFrame | None = None  # onarılan kurumsal işlem sıçramaları
+    crosscheck: pd.DataFrame | None = None  # son ikinci kaynak karşılaştırması
 
     @property
     def current_codes(self) -> set:
@@ -81,7 +84,12 @@ def build_context(s: Settings, log=print) -> Context:
     elif s.universe_mode == "zamaninda":
         log("Uyarı: zamanında evren üyeliği yok; bugünkü BIST 100 listesi kullanılıyor (veri güncellemesi gerekli).")
     codes = uni["code"].tolist()
-    daily = {c: drop_non_trading(d) for c, d in store.all_daily(codes).items()}
+    daily, fixes = {}, []
+    for c, d in store.all_daily(codes).items():
+        daily[c], ev = repair_corporate_actions(drop_non_trading(d))
+        fixes += [{"kod": c, **e} for e in ev]
+    fixes = pd.DataFrame(fixes, columns=["kod", "tarih", "ham_getiri_%", "sermaye_orani", "yontem",
+                                         "duzeltilmis_getiri_%"])
     if mem is not None and not mem.empty:
         member = {c: membership_mod.daily_mask(mem, c, d.index) for c, d in daily.items()}
     stm = store.all_statements(codes)
@@ -117,10 +125,14 @@ def build_context(s: Settings, log=print) -> Context:
     w = rates.stale_warning(closes.index.max(), s.data_dir)
     if w:
         warnings.append(w)
+    recent = fixes[(fixes["kod"].isin(cur)) & (fixes["tarih"] > closes.index.max() - pd.Timedelta(days=365))]
+    for r in recent.itertuples():
+        warnings.append(f"{r.kod} {r.tarih.date()}: kaynakta düzeltilmemiş sermaye işlemi (tek günde "
+                        f"%{r._3:+.0f}); {r.yontem}.")
     for w in warnings[:10]:
         log("  Uyarı: " + w)
     return Context(s, uni, daily, ind, regime if regime is not None else pd.Series(dtype=bool),
-                   sigs, fund, panel, closes, xu100, usd, warnings, cash_rate, mem, extra_daily)
+                   sigs, fund, panel, closes, xu100, usd, warnings, cash_rate, mem, extra_daily, fixes)
 
 
 def data_quality(daily: dict, stm: pd.DataFrame, last: pd.Timestamp) -> list[str]:
@@ -312,6 +324,8 @@ def save_report(ctx: Context, scan: dict, bt: BacktestResult | None, name: str =
             pd.DataFrame([bt.portfolio_stats]).T.rename(columns={0: "değer"}).to_excel(xw, sheet_name="Portföy")
             bt.trades_filtered.to_excel(xw, sheet_name="İşlemler (filtreli)", index=False)
         pd.DataFrame({"uyari": ctx.warnings}).to_excel(xw, sheet_name="Veri uyarıları", index=False)
+        if ctx.corporate_fixes is not None and len(ctx.corporate_fixes):
+            ctx.corporate_fixes.to_excel(xw, sheet_name="Veri düzeltmeleri", index=False)
     return out
 
 

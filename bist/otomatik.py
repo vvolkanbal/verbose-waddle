@@ -149,6 +149,16 @@ def run(data_dir: str, out_dir: str, update: bool = True, keep_days: int = 20, r
     s = load_settings(data_dir)
     info = update_all(s, log=log) if update else None
     ctx = pipeline.build_context(s, log=log)
+    xcheck = None
+    if update:
+        from bist.data import crosscheck
+        try:
+            xcheck, w = crosscheck.run(ctx.daily, sorted(ctx.current_codes), s.path("gunluk", "ikinci_kaynak.csv"))
+            if w:
+                ctx.warnings.append(w)
+        except Exception as exc:  # karşılaştırma hatası raporu durdurmasın
+            ctx.warnings.append(f"İkinci kaynak karşılaştırması hata verdi: {exc}")
+    ctx.crosscheck = xcheck
     bt = pipeline.run_backtest(ctx, log=log)
     scan = pipeline.daily_scan(ctx, bt)
     papers = []

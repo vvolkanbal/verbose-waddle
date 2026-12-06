@@ -18,7 +18,7 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 
 | Alan | Seviye | Seviye adı | Gerekçe | Son değişim |
 |---|---|---|---|---|
-| Veri | 3 | Doğrulanmış | Fiyat ve net kâr bağımsız kaynaklarla doğrulandı; bilanço özdeşlikleri her çalıştırmada sınanıyor. | 0.10.1 |
+| Veri | 4 | İleri | Bağımsız kaynak doğrulaması, bilanço özdeşlikleri, kurumsal işlem onarımı ve haftalık ikinci kaynak karşılaştırması tamam. | 0.15.0 |
 | Temel analiz | 4 | İleri | TMS 29 geleceğe bakması giderildi, TTM hata payı ölçülüp sapması düzeltildi, bankalar için ROE'ye göre PD/DD eklendi. Sınır: net kâr TTM tahmini şirket bazında gürültülü. | 0.14.0 |
 | Teknik sinyal | 2 | İşlevsel | Düzeltilmiş evrende kırılımın endekse göre fazla getirisi sıfıra yakın; diğer stratejiler negatif. | 0.7.0 |
 | Backtest | 3 | Doğrulanmış | Stopaj, likidite sınırı ve piyasa etkisi eklendi; borsadan çıkan şirketlerin listesi eksik olduğu için 4 değil. | 0.13.0 |
@@ -34,8 +34,8 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 |---|---|---|
 | Veri | Fiyat ve net kâr bağımsız kaynakla karşılaştırıldı | tamam |
 | Veri | Bilanço özdeşlikleri her çalıştırmada sınanıyor | tamam |
-| Veri | Düzeltilmemiş kurumsal işlem sıçramaları otomatik yakalanıp düzeltiliyor | eksik |
-| Veri | İkinci kaynakla düzenli (haftalık) örneklem karşılaştırması | eksik |
+| Veri | Düzeltilmemiş kurumsal işlem sıçramaları otomatik yakalanıp düzeltiliyor | tamam |
+| Veri | İkinci kaynakla düzenli (haftalık) örneklem karşılaştırması | tamam |
 | Temel analiz | Mali tablo geleceğe bakması giderildi (TMS 29 yıllık satırları) | tamam |
 | Temel analiz | Son 12 ay tahmininin hata payı gerçek değeri bilinen yıllarda ölçüldü | tamam |
 | Temel analiz | Bankalarda özkaynak kârlılığına göre düzeltilmiş PD/DD | tamam |
@@ -76,8 +76,20 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 | 0.12.0 | 3 | 3 | 2 | 3 | 4 | 2 | 3 |
 | 0.13.0 | 3 | 3 | 2 | 3 | 4 | 2 | 3 |
 | 0.14.0 | 3 | 4 | 2 | 3 | 4 | 2 | 3 |
+| 0.15.0 | 4 | 4 | 2 | 3 | 4 | 2 | 3 |
 
 ## Sürümler
+
+### 0.15.0 — Kurumsal işlem onarımı ve ikinci kaynak karşılaştırması (2026-12-06)
+**Eklenenler**
+- Kurumsal işlem onarımı (`bist/data/clean.py`): düzeltilmiş kapanışta tek günde %25'ten büyük sıçrama ve ±3 gün içinde sermaye değişikliği varsa, kaynak düzeltmemişse ve sermaye oranı fiyatı açıklıyorsa geçmiş fiyatlar sermaye oranıyla düzeltilir; açıklamıyorsa (bedelli artırım) o günün getirisi sıfırlanır. Veri dosyası değişmez; her yüklemede yeniden yapılır. Onarımlar Excel'de 'Veri düzeltmeleri' sayfasında, son bir yıldakiler veri uyarılarında.
+- İkinci kaynak karşılaştırması (`bist/data/crosscheck.py`): haftada bir, 3 sabit + 7 dönüşümlü hissenin son ~1 aylık ham kapanışı Yahoo Finance ile karşılaştırılır; %1'den büyük fark uyarı olur. Kaynağa ulaşılamazsa çalışma durmaz, not düşülür. Sonuçlar `gunluk/ikinci_kaynak.csv`'de birikir.
+**Bulgular**
+- 587 hissenin tüm geçmişinde sermaye değişikliğiyle birlikte 7 sahte sıçrama bulundu: POLHO 2025-09-16 (+%319, 5'e 1 ters bölünme; sermaye oranıyla düzeltildi, gerçek günlük getiri −%16), ERCB 2022-01-13 (+%136), AKFGY 2021-08-03 (−%48), MERIT 2021-06-14 (+%41), FENER 2018-10-11 (+%33), GSRAY 2014-02-27 (+%48), TRNSK 2014-05-20 (−%30) — bunlarda sıçrama sıfırlandı. Kalan büyük hareketler yalnız sermaye değişmeyen, çok sığ işlem gören ISATR ve ISBTR'de.
+- Varsayılan portföy simülasyonu değişmedi (onarılan günlerde işlem yoktu).
+- İlk ikinci kaynak karşılaştırması (2026-12-06): 10 hisse × 23 gün, tüm kapanışlar birebir aynı.
+**Yetenek seviyesi değişimi**
+- Veri: 4 (İleri) — Bağımsız kaynak doğrulaması, bilanço özdeşlikleri, kurumsal işlem onarımı ve haftalık ikinci kaynak karşılaştırması tamam.
 
 ### 0.14.0 — Son 12 ay tahmininin hatası ölçüldü; banka PD/DD'si (2026-12-06)
 **Eklenenler**

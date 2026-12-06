@@ -579,3 +579,45 @@ def test_bank_pb_gap_regression_residual():
     assert np.isnan(g.iloc[-1])  # banka değil
     assert g.iloc[2] == g.iloc[:6].min() and g.iloc[2] < -0.2
     assert np.isnan(extras.bank_pb_gap(p.iloc[:5], set("ABCDE"))).all()  # 6'dan az banka
+
+
+def test_repair_corporate_actions():
+    from bist.data.clean import repair_corporate_actions
+    idx = pd.bdate_range("2025-01-01", periods=10)
+    # ters bölünme 5'e 1, kaynak düzeltmemiş; o gün gerçek getiri -%5
+    raw = np.array([4.0] * 5 + [19.0] * 5)
+    cap = np.array([5e9] * 5 + [1e9] * 5)
+    d = pd.DataFrame({"close": raw, "close_raw": raw, "high": raw, "low": raw, "capital": cap}, index=idx)
+    out, ev = repair_corporate_actions(d)
+    assert len(ev) == 1 and ev[0]["yontem"].startswith("sermaye")
+    assert out["close"].pct_change().iloc[5] == pytest.approx(-0.05)
+    assert out["close"].iloc[-1] == 19.0  # son fiyatlar değişmez
+    # bedelli artırım: sermaye oranı açıklamıyor -> sıçrama sıfırlanır
+    raw2 = np.array([4.0] * 5 + [2.07] * 5)
+    cap2 = np.array([3.4e8] * 5 + [9e8] * 5)
+    d2 = pd.DataFrame({"close": raw2, "close_raw": raw2, "capital": cap2}, index=idx)
+    out2, ev2 = repair_corporate_actions(d2)
+    assert ev2[0]["yontem"].startswith("sıçrama") and out2["close"].pct_change().iloc[5] == pytest.approx(0)
+    # sermaye değişmeden büyük hareket: dokunulmaz
+    d3 = d2.assign(capital=1e9)
+    out3, ev3 = repair_corporate_actions(d3)
+    assert ev3 == [] and out3["close"].iloc[0] == 4.0
+
+
+def test_crosscheck_compare_and_failure(tmp_path):
+    from datetime import date
+    from bist.data import crosscheck
+    idx = pd.bdate_range("2026-11-02", periods=20)
+    own = pd.Series(100.0, index=idx)
+    other = own.copy()
+    other.iloc[5] = 103.0
+    assert crosscheck.compare(own, other) == {"gun": 20, "fark_gun": 1, "en_buyuk_fark_%": pytest.approx(2.91, abs=0.01)}
+    s = crosscheck.sample_codes(["THYAO", "A", "B", "C"], date(2026, 12, 7), n=5)
+    assert s[0] == "THYAO" and len(s) == 4
+
+    class Down:
+        def get_json(self, *a, **k):
+            raise RuntimeError("HTTP 429")
+    daily = {"THYAO": pd.DataFrame({"close": own, "close_raw": own})}
+    res, warn = crosscheck.run(daily, ["THYAO"], str(tmp_path / "x.csv"), fetcher=Down(), today=date(2026, 12, 7))
+    assert res is None and "yapılamadı" in warn

@@ -36,8 +36,8 @@ LEVEL4_CRITERIA = {
     "veri": [
         ("Fiyat ve net kâr bağımsız kaynakla karşılaştırıldı", "tamam"),
         ("Bilanço özdeşlikleri her çalıştırmada sınanıyor", "tamam"),
-        ("Düzeltilmemiş kurumsal işlem sıçramaları otomatik yakalanıp düzeltiliyor", "eksik"),
-        ("İkinci kaynakla düzenli (haftalık) örneklem karşılaştırması", "eksik"),
+        ("Düzeltilmemiş kurumsal işlem sıçramaları otomatik yakalanıp düzeltiliyor", "tamam"),
+        ("İkinci kaynakla düzenli (haftalık) örneklem karşılaştırması", "tamam"),
     ],
     "temel": [
         ("Mali tablo geleceğe bakması giderildi (TMS 29 yıllık satırları)", "tamam"),
@@ -425,6 +425,33 @@ RELEASES = [
         "levels": {
             "temel": (4, "TMS 29 geleceğe bakması giderildi, TTM hata payı ölçülüp sapması düzeltildi, bankalar için "
                          "ROE'ye göre PD/DD eklendi. Sınır: net kâr TTM tahmini şirket bazında gürültülü."),
+        },
+    },
+    {
+        "version": "0.15.0", "date": "2026-12-06", "title": "Kurumsal işlem onarımı ve ikinci kaynak karşılaştırması",
+        "added": [
+            "Kurumsal işlem onarımı (`bist/data/clean.py`): düzeltilmiş kapanışta tek günde %25'ten büyük sıçrama "
+            "ve ±3 gün içinde sermaye değişikliği varsa, kaynak düzeltmemişse ve sermaye oranı fiyatı açıklıyorsa "
+            "geçmiş fiyatlar sermaye oranıyla düzeltilir; açıklamıyorsa (bedelli artırım) o günün getirisi sıfırlanır. "
+            "Veri dosyası değişmez; her yüklemede yeniden yapılır. Onarımlar Excel'de 'Veri düzeltmeleri' sayfasında, "
+            "son bir yıldakiler veri uyarılarında.",
+            "İkinci kaynak karşılaştırması (`bist/data/crosscheck.py`): haftada bir, 3 sabit + 7 dönüşümlü hissenin son "
+            "~1 aylık ham kapanışı Yahoo Finance ile karşılaştırılır; %1'den büyük fark uyarı olur. Kaynağa "
+            "ulaşılamazsa çalışma durmaz, not düşülür. Sonuçlar `gunluk/ikinci_kaynak.csv`'de birikir.",
+        ],
+        "fixed": [],
+        "findings": [
+            "587 hissenin tüm geçmişinde sermaye değişikliğiyle birlikte 7 sahte sıçrama bulundu: POLHO 2025-09-16 "
+            "(+%319, 5'e 1 ters bölünme; sermaye oranıyla düzeltildi, gerçek günlük getiri −%16), ERCB 2022-01-13 "
+            "(+%136), AKFGY 2021-08-03 (−%48), MERIT 2021-06-14 (+%41), FENER 2018-10-11 (+%33), GSRAY 2014-02-27 "
+            "(+%48), TRNSK 2014-05-20 (−%30) — bunlarda sıçrama sıfırlandı. Kalan büyük hareketler yalnız sermaye "
+            "değişmeyen, çok sığ işlem gören ISATR ve ISBTR'de.",
+            "Varsayılan portföy simülasyonu değişmedi (onarılan günlerde işlem yoktu).",
+            "İlk ikinci kaynak karşılaştırması (2026-12-06): 10 hisse × 23 gün, tüm kapanışlar birebir aynı.",
+        ],
+        "levels": {
+            "veri": (4, "Bağımsız kaynak doğrulaması, bilanço özdeşlikleri, kurumsal işlem onarımı ve haftalık "
+                        "ikinci kaynak karşılaştırması tamam."),
         },
     },
 ]

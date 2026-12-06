@@ -52,7 +52,11 @@ Program her işlem günü sabahı kendiliğinden çalışır; hiçbir şey yapma
 | Çeyreklik bilanço, gelir tablosu, nakit akışı | İş Yatırım |
 | Sektör adları | İş Yatırım |
 
+| Haftalık örneklem karşılaştırması (ikinci kaynak) | Yahoo Finance |
+
 İş Yatırım uç noktaları resmî bir API değildir; yapı değişirse `bist/data/isyatirim.py` güncellenmelidir.
+
+**Veri denetimleri (her çalıştırmada):** bilanço özdeşlikleri (aktif = pasif; ana ortaklık + azınlık = toplam özkaynak); kaynağın düzeltmediği sermaye işlemi sıçramalarının onarımı (`bist/data/clean.py`; ters bölünmede sermaye oranıyla düzeltilir, bedelli artırımda sıçrama günü sıfırlanır); haftada bir 10 hissenin son ~1 aylık kapanışının Yahoo Finance ile karşılaştırılması (`bist/data/crosscheck.py`; kaynağa ulaşılamazsa atlanır).
 
 ### Temel analiz
 - Gelir tablosu kalemleri son on iki aylık (TTM) toplama çevrilir.
