@@ -21,7 +21,7 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 | Veri | 3 | Doğrulanmış | Fiyat ve net kâr bağımsız kaynaklarla doğrulandı; bilanço özdeşlikleri her çalıştırmada sınanıyor. | 0.10.1 |
 | Temel analiz | 3 | Doğrulanmış | Çarpanlara temettü verimi, PEG ve holding iskontosu eklendi; mali tablo geleceğe bakması giderildi. | 0.10.0 |
 | Teknik sinyal | 2 | İşlevsel | Düzeltilmiş evrende kırılımın endekse göre fazla getirisi sıfıra yakın; diğer stratejiler negatif. | 0.7.0 |
-| Backtest | 3 | Doğrulanmış | Bağımsız denetimde bulunan muhasebe hatası düzeltildi; mali tablo geleceğe bakması giderildi. | 0.9.0 |
+| Backtest | 3 | Doğrulanmış | Stopaj, likidite sınırı ve piyasa etkisi eklendi; borsadan çıkan şirketlerin listesi eksik olduğu için 4 değil. | 0.13.0 |
 | Sağlamlık testleri | 4 | İleri | Yedi yöntem; aşırı uyum olasılığı ve çoklu denemeye göre düzeltilmiş Sharpe nakde göre ölçülüyor. | 0.12.0 |
 | İleriye dönük takip | 2 | İşlevsel | Beş kâğıt portföy yan yana; iki tanesi önceden kaydedilmiş ileriye dönük test adayı. | 0.8.0 |
 | Kullanım ve raporlama | 3 | Doğrulanmış | Günlük çalışma tamamen otomatik; Colab defterleri isteğe bağlı inceleme için. | 0.6.0 |
@@ -42,9 +42,9 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 | Teknik sinyal | Sinyal, aynı hisse ve yılda rastgele girişten anlamlı iyi (Holm düzeltmeli p < 0,05) | eksik |
 | Teknik sinyal | Önceden kaydedilmiş ileriye dönük testte backtest ile uyumlu | zaman |
 | Backtest | Hayatta kalma yanlılığı: zamanında evren | tamam |
-| Backtest | Borsadan silinmiş şirketler evrende | eksik |
-| Backtest | Likidite sınırı ve hacme bağlı kayma maliyeti | eksik |
-| Backtest | Temettü stopajı | eksik |
+| Backtest | Borsadan silinmiş şirketler evrende | kısmen |
+| Backtest | Likidite sınırı ve hacme bağlı kayma maliyeti | tamam |
+| Backtest | Temettü stopajı | tamam |
 | Backtest | Bağımsız denetimden geçti | tamam |
 | Sağlamlık testleri | Rastgele giriş, bootstrap, duyarlılık, maliyet, yürüyen pencere, dönem | tamam |
 | Sağlamlık testleri | Denenen tüm varyantlar için aşırı uyum olasılığı (PBO) ve düzeltilmiş Sharpe | tamam |
@@ -74,8 +74,25 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 | 0.10.1 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 | 0.11.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 | 0.12.0 | 3 | 3 | 2 | 3 | 4 | 2 | 3 |
+| 0.13.0 | 3 | 3 | 2 | 3 | 4 | 2 | 3 |
 
 ## Sürümler
+
+### 0.13.0 — Gerçekçi maliyetler ve borsadan çıkan şirketler (2026-12-06)
+**Eklenenler**
+- Temettü stopajı (%15): elde tutarken hak kullanımı gelen temettünün vergisi getiriden düşülür.
+- Likidite sınırı: pozisyon 20 günlük medyan işlem hacminin en fazla %5'i (`max_adv_frac`).
+- Piyasa etkisi maliyeti: günlük oynaklık × √(emir / günlük hacim) (`impact_k`); giriş ve çıkışta.
+- Borsadan çıkmış 15 şirket (Soda, Trakya Cam, Anadolu Cam, Denizli Cam, Adana Çimento A/B/C, Aslan Çimento, Denizbank, İzocam, Kipa, Akfen Holding, Bank Asya, Pimaş, Transtürk) verileriyle zamanında evren aday kümesine eklendi; 10'u ilgili çeyreklerde evrene giriyor. Çıkış gününde açık pozisyon son fiyattan kapatılır.
+**Düzeltmeler**
+- Zamanında evren seçiminde son günlerde işlem görmeyen veya bilinen çıkış tarihi geçmiş hisse seçilmez.
+**Bulgular**
+- Yeni maliyetlerle (100 bin TL, hedefsiz): kırılım 2016+ yıllık %26,7 (önce %29,2), 2023+ %33,8 (nakit %36,9). Ucuz + rejim 2016+ %26,4 (önce %29,4); fark çoğunlukla stopajdan, çünkü ucuz hisseler yüksek temettü dağıtıyor.
+- Kapasite: Ucuz + rejim 10 milyon TL sermayede 2016+ yıllık ~%20'ye (nakit düzeyi) iniyor; kırılım 50 milyon TL'de ~%24. Küçük sermayede likidite kısıtı önemsiz.
+- 2023+ döneminde hiçbir strateji nakdi geçmiyor (nakit %36,9; en iyisi kırılım %33,8).
+- Borsadan çıkan şirketlerin tam listesi bulunamadı: Borsa İstanbul faaliyet raporları yalnız sayı veriyor, KAP veri servisine bu ortamdan erişim yok. Bu ölçüt 'kısmen' kaldı; bu yüzden backtest 3. seviyede.
+**Yetenek seviyesi değişimi**
+- Backtest: 3 (Doğrulanmış) — Stopaj, likidite sınırı ve piyasa etkisi eklendi; borsadan çıkan şirketlerin listesi eksik olduğu için 4 değil.
 
 ### 0.12.0 — Aşırı uyum ölçümü (2026-12-06)
 **Eklenenler**

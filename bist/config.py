@@ -61,6 +61,9 @@ class Settings:
     # --- Maliyetler (tek yön) ---
     commission: float = 0.0015
     slippage: float = 0.001
+    dividend_tax: float = 0.15  # bireysel yatırımcı temettü stopajı (Aralık 2024'ten beri %15)
+    max_adv_frac: float = 0.05  # pozisyon en fazla 20 günlük medyan işlem hacminin bu oranı
+    impact_k: float = 1.0  # piyasa etkisi = impact_k × günlük oynaklık × √(emir / günlük hacim); 0 = kapalı
 
     # --- Portföy ---
     capital: float = 100_000.0

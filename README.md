@@ -86,7 +86,7 @@ Parametreler önceden sabitlenmiştir; geçmiş veriye göre ayarlanmamıştır.
   - **Süre sınırı:** 40 işlem günü.
 - Aynı gün hem stop hem hedef görülürse stop varsayılır. Boşluklu düşüşte çıkış AOF'tan yapılır.
 - Tavan kilitli günde alım, taban kilitli günde satım yapılmaz.
-- Maliyetler: tek yönde %0,15 komisyon ve %0,10 kayma.
+- Maliyetler: tek yönde %0,15 komisyon ve %0,10 kayma; elde tutarken alınan temettünün %15 stopajı; portföyde pozisyon 20 günlük medyan işlem hacminin en fazla %5'i ve emir büyüklüğüne göre piyasa etkisi (günlük oynaklık × √(emir / hacim)).
 - **Nakit getirisi:** Boştaki nakit, TCMB politika faizinin %85'i kadar getiri kazanır (para piyasası fonunun vergi ve masraf sonrası getirisine tedbirli yaklaşım; oran ayarlanabilir). Faiz tablosu `bist/rates.py` içindedir. Haziran 2018 öncesinde TCMB fiilî fonlamayı geç likidite penceresinden yaptığı için o dönem yaklaşık fonlama maliyeti kullanılır. Yeni PPK kararları Drive'da `ayarlar/faiz.csv` dosyasına `tarih,faiz` satırı olarak eklenebilir (ör. `2026-12-10,35`). Son kayıttan 75 gün geçince veri uyarısı verilir. Portföy sonuçları XU100 ile birlikte yalnız nakitte durmanın getirisiyle de karşılaştırılır.
 - **Portföy simülasyonu:** işlem başına sermayenin %1'i riske edilir. En fazla 8 pozisyon açılır, tek hisse en fazla %20 ağırlık alır ve aynı değerleme grubundan en fazla 3 hisse tutulur. Aynı gün birden fazla sinyal varsa ucuzluk skoru yüksek olan önce alınır.
 
@@ -139,7 +139,7 @@ Backtest defterinin 7. adımında istenen testler işaretlenerek seçilir. Sonu�
 Hayatta kalma yanlılığı zamanında evrenle azaltılmıştır (yukarıya bakın).
 
 ### Bilinen sınırlamalar
-- **Hayatta kalma yanlılığı (azaltıldı):** Zamanında evren kullanılır; ancak evren resmî listenin tahminidir ve kotasyondan çıkan şirketlerin verisi yoktur. "Güncel" evren seçilirse geçmiş sonuçlar olduğundan iyi görünür.
+- **Hayatta kalma yanlılığı (azaltıldı):** Zamanında evren kullanılır. Borsadan çıkmış 15 şirket (ör. Soda, Trakya Cam, Anadolu Cam, Kipa, Denizbank) verileriyle aday kümesine eklenmiştir; çıkış gününde pozisyon son fiyattan kapatılır. Tam liste kamuya açık bir kaynakta bulunamadığı için liste eksik olabilir. Evren resmî listenin tahminidir. "Güncel" evren seçilirse geçmiş sonuçlar olduğundan iyi görünür.
 - **Enflasyon muhasebesi (TMS 29):** Veri kaynağı 2022 ve sonrası yıllık satırları sonradan yeniden düzenlenmiş rakamlarla tutar; bunlar açıklandıkları gün bilinmediği için kullanılmaz (`restated_annual_from`). Ara dönemlerde son 12 ay rakamı "yılbaşından beri × 12 / ay" olarak tahmin edilir; mevsimsel şirketlerde (ör. 1. çeyreği zayıf olanlar) bu tahmin sapabilir. Ara dönem rakamlarının da sonradan değiştirilip değiştirilmediği doğrulanamadı.
 - **Nominal getiri yanıltıcıdır:** TL bazında getiri enflasyon nedeniyle şişkin görünür. Değerlendirmede *endekse göre fazla getiri* ve *USD bazında* sonuçlar esas alınmalıdır.
 - **Nakit getirisi yaklaşıktır:** Politika faizinin sabit bir oranı kullanılır; gerçek fon getirisi, vergi ve masraflar zamanla değişir.

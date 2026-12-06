@@ -69,6 +69,8 @@ def build_context(s: Settings, log=print) -> Context:
     member = None
     if mem is not None and not mem.empty:
         broad = store.broad_universe()
+        dl = membership_mod.delisted_frame()[["code", "name", "group", "company", "sector"]]
+        broad = dl if broad is None else pd.concat([broad, dl], ignore_index=True).drop_duplicates("code")
         extra = sorted(set(mem["code"]) - set(uni["code"]))
         if broad is not None and extra:
             add = broad[broad["code"].isin(extra)].copy()

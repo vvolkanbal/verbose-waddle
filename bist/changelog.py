@@ -29,7 +29,7 @@ LEVELS = {
     4: ("İleri", "Doğrulanmış; ayrıca bilinen yanlılıklar (ör. hayatta kalma) giderilmiş."),
 }
 
-# 4. seviye ("İleri") için alan bazında ölçülebilir ölçütler. durum: "tamam", "eksik", "engelli"
+# 4. seviye ("İleri") için alan bazında ölçülebilir ölçütler. durum: "tamam", "kısmen", "eksik", "engelli"
 # (dış veri/izin gerekir) veya "zaman" (yalnız zamanla sağlanır). Seviye 4 yalnız tüm ölçütler
 # "tamam" olunca verilir; "engelli" kalan ölçüt varsa nedeni sınırlamalarda yazılır.
 LEVEL4_CRITERIA = {
@@ -50,9 +50,9 @@ LEVEL4_CRITERIA = {
     ],
     "backtest": [
         ("Hayatta kalma yanlılığı: zamanında evren", "tamam"),
-        ("Borsadan silinmiş şirketler evrende", "eksik"),
-        ("Likidite sınırı ve hacme bağlı kayma maliyeti", "eksik"),
-        ("Temettü stopajı", "eksik"),
+        ("Borsadan silinmiş şirketler evrende", "kısmen"),
+        ("Likidite sınırı ve hacme bağlı kayma maliyeti", "tamam"),
+        ("Temettü stopajı", "tamam"),
         ("Bağımsız denetimden geçti", "tamam"),
     ],
     "saglamlik": [
@@ -371,6 +371,32 @@ RELEASES = [
         ],
         "levels": {
             "saglamlik": (4, "Yedi yöntem; aşırı uyum olasılığı ve çoklu denemeye göre düzeltilmiş Sharpe nakde göre ölçülüyor."),
+        },
+    },
+    {
+        "version": "0.13.0", "date": "2026-12-06", "title": "Gerçekçi maliyetler ve borsadan çıkan şirketler",
+        "added": [
+            "Temettü stopajı (%15): elde tutarken hak kullanımı gelen temettünün vergisi getiriden düşülür.",
+            "Likidite sınırı: pozisyon 20 günlük medyan işlem hacminin en fazla %5'i (`max_adv_frac`).",
+            "Piyasa etkisi maliyeti: günlük oynaklık × √(emir / günlük hacim) (`impact_k`); giriş ve çıkışta.",
+            "Borsadan çıkmış 15 şirket (Soda, Trakya Cam, Anadolu Cam, Denizli Cam, Adana Çimento A/B/C, Aslan Çimento, "
+            "Denizbank, İzocam, Kipa, Akfen Holding, Bank Asya, Pimaş, Transtürk) verileriyle zamanında evren aday kümesine "
+            "eklendi; 10'u ilgili çeyreklerde evrene giriyor. Çıkış gününde açık pozisyon son fiyattan kapatılır.",
+        ],
+        "fixed": [
+            "Zamanında evren seçiminde son günlerde işlem görmeyen veya bilinen çıkış tarihi geçmiş hisse seçilmez.",
+        ],
+        "findings": [
+            "Yeni maliyetlerle (100 bin TL, hedefsiz): kırılım 2016+ yıllık %26,7 (önce %29,2), 2023+ %33,8 (nakit %36,9). "
+            "Ucuz + rejim 2016+ %26,4 (önce %29,4); fark çoğunlukla stopajdan, çünkü ucuz hisseler yüksek temettü dağıtıyor.",
+            "Kapasite: Ucuz + rejim 10 milyon TL sermayede 2016+ yıllık ~%20'ye (nakit düzeyi) iniyor; kırılım 50 milyon TL'de "
+            "~%24. Küçük sermayede likidite kısıtı önemsiz.",
+            "2023+ döneminde hiçbir strateji nakdi geçmiyor (nakit %36,9; en iyisi kırılım %33,8).",
+            "Borsadan çıkan şirketlerin tam listesi bulunamadı: Borsa İstanbul faaliyet raporları yalnız sayı veriyor, KAP veri "
+            "servisine bu ortamdan erişim yok. Bu ölçüt 'kısmen' kaldı; bu yüzden backtest 3. seviyede.",
+        ],
+        "levels": {
+            "backtest": (3, "Stopaj, likidite sınırı ve piyasa etkisi eklendi; borsadan çıkan şirketlerin listesi eksik olduğu için 4 değil."),
         },
     },
 ]

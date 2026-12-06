@@ -12,8 +12,10 @@ verilerle tahmini bir liste kurulur:
   (yeni halka arzlar hemen alınmaz). Yalnız o tarihe kadarki veri kullanılır.
 - İçinde bulunulan çeyrek için resmî güncel BIST 100 listesi kullanılır.
 
-Sınırlamalar: Borsadan tamamen çıkmış (kotasyondan silinmiş) şirketlerin verisi
-yoktur; bu kalan yanlılık küçüktür ama sıfır değildir. Resmî endeks halka açık
+Borsadan çıkmış şirketler: Veri kaynağı bazılarının geçmişini hâlâ veriyor. Bilinen ve
+verisi doğrulanan şirketler ``DELISTED`` tablosundadır ve aday kümesine eklenir; o
+tarihlerde kurala uyuyorlarsa evrene girerler. Tablo eksiksiz değildir (tam liste kamuya
+açık bir kaynakta bulunamadı); kalan yanlılık azalmıştır ama sıfır değildir. Resmî endeks halka açık
 (serbest dolaşımdaki) piyasa değerini kullanır; bu veri olmadığı için tahmini liste
 resmî listeyle birebir aynı değildir (son çeyreklerde yaklaşık 70/100 örtüşme). Amaç
 resmî listeyi kopyalamak değil, her tarihte yalnız geçmiş veriyle tanımlanmış, BIST
@@ -24,6 +26,32 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+
+
+# Borsadan çıkmış, verisi kaynakta duran şirketler (2026-12'de veri kaynağından doğrulandı).
+# (kod, şirket, sektör, model grubu, son işlem günü, çıkış nedeni)
+DELISTED = [
+    ("SODA", "Soda Sanayii", "Kimya", "sanayi", "2020-09-29", "Şişecam ile birleşme"),
+    ("TRKCM", "Trakya Cam", "Cam", "sanayi", "2020-09-29", "Şişecam ile birleşme"),
+    ("ANACM", "Anadolu Cam", "Cam", "sanayi", "2020-09-29", "Şişecam ile birleşme"),
+    ("DENCM", "Denizli Cam", "Cam", "sanayi", "2020-09-29", "Şişecam ile birleşme"),
+    ("ADANA", "Adana Çimento (A)", "Çimento", "sanayi", "2020-05-18", "OYAK Çimento ile birleşme"),
+    ("ADBGR", "Adana Çimento (B)", "Çimento", "sanayi", "2020-05-18", "OYAK Çimento ile birleşme"),
+    ("ADNAC", "Adana Çimento (C)", "Çimento", "sanayi", "2020-05-18", "OYAK Çimento ile birleşme"),
+    ("ASLAN", "Aslan Çimento", "Çimento", "sanayi", "2020-05-18", "OYAK Çimento ile birleşme"),
+    ("DENIZ", "Denizbank", "Banka", "finans", "2019-12-16", "Pay alım teklifi / borsadan çıkış"),
+    ("IZOCM", "İzocam", "Yapı malzemeleri", "sanayi", "2019-10-01", "Borsadan çıkış"),
+    ("KIPA", "Kipa", "Perakende", "sanayi", "2018-08-31", "Migros ile birleşme"),
+    ("AKFEN", "Akfen Holding", "Holding", "holding_gyo", "2016-06-24", "Borsadan çıkış"),
+    ("ASYAB", "Bank Asya", "Banka", "finans", "2016-07-25", "Faaliyet izni kaldırıldı"),
+    ("PIMAS", "Pimaş", "Plastik", "sanayi", "2017-12-28", "Ege Profil ile birleşme"),
+    ("TRNSK", "Transtürk Holding", "Holding", "holding_gyo", "2018-04-17", "Borsadan çıkış"),
+]
+
+
+def delisted_frame() -> pd.DataFrame:
+    return pd.DataFrame([{"code": c, "name": n, "company": n, "sector": sec, "group": g,
+                          "last_date": pd.Timestamp(d), "reason": r} for c, n, sec, g, d, r in DELISTED])
 
 
 def rebalance_dates(index: pd.DatetimeIndex, start: str | pd.Timestamp) -> list[pd.Timestamp]:
@@ -54,7 +82,9 @@ def select_at(vol: pd.DataFrame, mc: pd.DataFrame, r: pd.Timestamp, size: int, p
     w = vol.iloc[pos - lookback + 1: pos + 1]
     m = mc.iloc[pos - lookback + 1: pos + 1]
     hist = (hist_count if hist_count is not None else vol.notna().cumsum()).iloc[pos]
-    ok = (w.notna().sum() >= 0.8 * lookback) & (hist >= min_history)
+    # son 5 işlem gününde işlem görmeyen (borsadan çıkmış veya uzun süre durdurulmuş) hisse seçilmez
+    recent = vol.iloc[max(pos - 4, 0): pos + 1].notna().any()
+    ok = (w.notna().sum() >= 0.8 * lookback) & (hist >= min_history) & recent
     med_v = w.median()[ok]
     med_v = med_v[med_v > 0]
     liquid = med_v.sort_values(ascending=False).head(pool).index
@@ -72,12 +102,16 @@ def estimate_membership(daily: dict[str, pd.DataFrame], current: list[str], star
     dates = rebalance_dates(vol.index, start)
     rows = []
     hist_count = vol.notna().cumsum()
+    dead = dict(zip(delisted_frame()["code"], delisted_frame()["last_date"]))
     for k, r in enumerate(dates):
         last_q = k == len(dates) - 1
         if last_q and current:
             rows += [{"date": r, "code": c, "source": "resmi"} for c in sorted(current)]
             continue
-        top = select_at(vol, mc, r, size, pool, lookback, min_history, hist_count)
+        gone = [c for c, d in dead.items() if d < r and c in vol.columns]
+        v_r = vol.drop(columns=gone) if gone else vol
+        top = select_at(v_r, mc.drop(columns=gone) if gone else mc, r, size, pool, lookback, min_history,
+                        hist_count.drop(columns=gone) if gone else hist_count)
         rows += [{"date": r, "code": c, "source": "tahmin"} for c in top]
     return pd.DataFrame(rows)
 

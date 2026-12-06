@@ -11,6 +11,10 @@ Kurallar
   düşüş) çıkış AOF'tan yapılır.
 - Tavan kilitli günde alınamaz, taban kilitli günde satılamaz (ertesi güne kalır).
 - Her yönde komisyon ve kayma uygulanır.
+- Elde tutma sırasında hak kullanım günü gelen nakit temettünün stopajı (``dividend_tax``)
+  getiriden düşülür (kaynağın düzeltilmiş fiyatları temettüyü brüt yeniden yatırılmış sayar).
+- Portföyde pozisyon, 20 günlük medyan işlem hacminin ``max_adv_frac`` oranıyla sınırlanır ve
+  emir büyüklüğüne göre kare kök piyasa etkisi maliyeti (``impact_k``) eklenir.
 """
 
 from __future__ import annotations
@@ -78,6 +82,8 @@ def simulate_trade(d: pd.DataFrame, i: int, s: Settings, arrays: dict | None = N
         "signal_date": idx[i], "entry_date": idx[e], "entry": entry,
         "stop0": stop0, "target": target if math.isfinite(target) else np.nan,
     }
+    if exit_i is None and a.get("delisted"):  # hisse borsadan çıktı: son fiyattan kapatılır
+        exit_i, exit_px, reason = n - 1, a["close"][n - 1], "borsadan_cikis"
     if exit_i is None:  # işlem hâlâ açık
         last = n - 1
         px = a["close"][last]
@@ -89,6 +95,12 @@ def simulate_trade(d: pd.DataFrame, i: int, s: Settings, arrays: dict | None = N
                    days=exit_i - e + 1, mark_px=exit_px)
         net_exit = exit_px * (1 - s.slippage) * (1 - s.commission)
     rec["stop_now"] = stop  # açık işlemde bir sonraki gün için geçerli stop seviyesi
+    last_k = exit_i if exit_i is not None else n - 1
+    div = float(a["div"][e + 1:last_k + 1].sum()) if "div" in a else 0.0
+    rec["div_tax"] = s.dividend_tax * div  # hisse başı, düzeltilmiş fiyat biriminde
+    net_exit -= rec["div_tax"] * (1 - s.slippage) * (1 - s.commission)
+    rec["adv20"] = a["adv"][i] if "adv" in a else np.nan
+    rec["atr_pct"] = atr0 / a["close"][i] if a["close"][i] > 0 else np.nan
     rec["ret"] = net_exit / (entry * (1 + s.commission)) - 1
     rec["r_multiple"] = (rec["mark_px"] - entry) / (entry - stop0)
     return rec
@@ -99,8 +111,15 @@ def prepare_arrays(d: pd.DataFrame) -> dict:
     high = d["high"].to_numpy(float)
     low = d["low"].to_numpy(float)
     up, down = _locks(close, high, low)
-    return {"close": close, "high": high, "low": low, "vwap": d["vwap"].to_numpy(float),
-            "atr": d["atr14"].to_numpy(float), "lock_up": up, "lock_down": down}
+    out = {"close": close, "high": high, "low": low, "vwap": d["vwap"].to_numpy(float),
+           "atr": d["atr14"].to_numpy(float), "lock_up": up, "lock_down": down}
+    if "volume" in d:
+        out["adv"] = d["volume"].rolling(20, min_periods=10).median().to_numpy(float)
+    if "close_raw" in d:
+        from bist.extras import dividend_events
+        ev = dividend_events(d)
+        out["div"] = pd.Series(0.0, index=d.index).add(ev, fill_value=0.0).reindex(d.index).fillna(0.0).to_numpy(float)
+    return out
 
 
 def run_trades(ind: dict[str, pd.DataFrame], sigs: dict[str, pd.DataFrame], s: Settings,
@@ -112,12 +131,15 @@ def run_trades(ind: dict[str, pd.DataFrame], sigs: dict[str, pd.DataFrame], s: S
     Aynı hisse ve stratejide açık işlem varken gelen yeni sinyal atlanır.
     """
     start_ts = pd.Timestamp(start or s.backtest_start)
+    global_last = max((d.index[-1] for d in ind.values() if len(d)), default=pd.Timestamp.max)
     rows = []
     for code, d in ind.items():
         sg = sigs.get(code)
         if sg is None or sg.empty:
             continue
         arrays = prepare_arrays(d)
+        # veri, tüm verinin son gününden 10 günden fazla önce bitiyorsa hisse borsadan çıkmıştır
+        arrays["delisted"] = bool(len(d)) and (global_last - d.index[-1]).days > 10
         ok = None
         if cheap is not None:
             ok = cheap.get(code, pd.Series(dtype=bool)).reindex(d.index).fillna(False).astype(bool).to_numpy()
@@ -142,7 +164,7 @@ def run_trades(ind: dict[str, pd.DataFrame], sigs: dict[str, pd.DataFrame], s: S
                 rows.append(rec)
     cols = ["code", "strategy", "status", "signal_date", "entry_date", "entry", "stop0", "target",
             "exit_date", "exit_px", "reason", "days", "mark_px", "ret", "r_multiple",
-            "xu100_ret", "excess", "stop_now"]
+            "xu100_ret", "excess", "stop_now", "div_tax", "adv20", "atr_pct"]
     df = pd.DataFrame(rows)
     for c in cols:
         if c not in df:
@@ -241,13 +263,15 @@ def run_portfolio(trades: pd.DataFrame, closes: pd.DataFrame, s: Settings,
     use_cash = cash_rate is not None and getattr(s, "cash_yield", False)
     growth = cash_growth(dates, cash_rate, s.cash_yield_factor) if use_cash else np.ones(len(dates))
     cash_interest = 0.0
+    impact_paid = 0.0
     for k, dt in enumerate(dates):
         if growth[k] != 1.0 and cash > 0:
             cash_interest += cash * (growth[k] - 1)
             cash *= growth[k]
         for code in by_exit.pop(dt, []):
             p = positions.pop(code)
-            cash += p["shares"] * p["exit_px"] * (1 - s.slippage) * (1 - s.commission)
+            cash += p["shares"] * p["exit_px"] * (1 - s.slippage) * (1 - s.commission) * (1 - p.get("imp", 0.0))
+            impact_paid += p["shares"] * p["exit_px"] * p.get("imp", 0.0)
         for _, tr in by_entry.get(dt, pd.DataFrame()).iterrows():
             code = tr["code"]
             if code in positions or len(positions) >= s.max_positions:
@@ -259,20 +283,36 @@ def run_portfolio(trades: pd.DataFrame, closes: pd.DataFrame, s: Settings,
             per_share_risk = tr["entry"] - tr["stop0"]
             if per_share_risk <= 0:
                 continue
-            shares = math.floor(min(s.risk_per_trade * equity_prev / per_share_risk,
-                                    s.max_weight * equity_prev / tr["entry"],
-                                    cash / (tr["entry"] * (1 + s.commission))))
+            limits = [s.risk_per_trade * equity_prev / per_share_risk,
+                      s.max_weight * equity_prev / tr["entry"],
+                      cash / (tr["entry"] * (1 + s.commission))]
+            adv = tr.get("adv20", np.nan)
+            if s.max_adv_frac and adv == adv and adv > 0:
+                limits.append(s.max_adv_frac * adv / tr["entry"])
+            shares = math.floor(min(limits))
             if shares < 1:
                 continue
-            cash -= shares * tr["entry"] * (1 + s.commission)
-            positions[code] = {"shares": shares, "exit_px": tr["exit_px"]}
+            imp = 0.0
+            if s.impact_k and adv == adv and adv > 0 and tr.get("atr_pct", np.nan) == tr.get("atr_pct", np.nan):
+                imp = s.impact_k * tr["atr_pct"] * math.sqrt(shares * tr["entry"] / adv)
+            cost = shares * tr["entry"] * (1 + imp) * (1 + s.commission)
+            if cost > cash:
+                shares = math.floor(cash / (tr["entry"] * (1 + imp) * (1 + s.commission)))
+                if shares < 1:
+                    continue
+                cost = shares * tr["entry"] * (1 + imp) * (1 + s.commission)
+            cash -= cost
+            impact_paid += shares * tr["entry"] * imp
+            exit_net = tr["exit_px"] - (tr.get("div_tax", 0.0) or 0.0)
+            positions[code] = {"shares": shares, "exit_px": exit_net, "imp": imp}
             if tr["status"] == "kapali":
                 by_exit.setdefault(tr["exit_date"], []).append(code)
-            taken.append({**tr.to_dict(), "lot": shares})
+            taken.append({**tr.to_dict(), "lot": shares, "piyasa_etkisi_%": 100 * imp})
         # giriş günü kapanan işlemler (aynı gün stop): giriş döngüsünden sonra kapatılır
         for code in by_exit.pop(dt, []):
             p = positions.pop(code)
-            cash += p["shares"] * p["exit_px"] * (1 - s.slippage) * (1 - s.commission)
+            cash += p["shares"] * p["exit_px"] * (1 - s.slippage) * (1 - s.commission) * (1 - p.get("imp", 0.0))
+            impact_paid += p["shares"] * p["exit_px"] * p.get("imp", 0.0)
         mtm = sum(p["shares"] * closes.at[dt, c] for c, p in positions.items()
                   if c in closes.columns and not np.isnan(closes.at[dt, c]))
         equity_prev = cash + mtm
@@ -281,7 +321,7 @@ def run_portfolio(trades: pd.DataFrame, closes: pd.DataFrame, s: Settings,
     eq = pd.Series(dict(equity), name="equity")
     return {"equity": eq, "exposure": pd.Series(dict(exposure), name="exposure"),
             "trades": pd.DataFrame(taken), "open_positions": positions, "cash": cash,
-            "cash_interest": cash_interest,
+            "cash_interest": cash_interest, "impact_paid": impact_paid,
             "cash_index": pd.Series(np.cumprod(growth), index=dates, name="nakit") if use_cash else None}
 
 

@@ -115,10 +115,16 @@ def update_all(settings: Settings, statements: bool = True, codes: list[str] | N
     explicit = codes is not None
     codes = codes or uni["code"].tolist()
     broad = store.broad_universe()
+    delisted = set(membership.delisted_frame()["code"])
+    if broad is not None:
+        broad = pd.concat([broad, membership.delisted_frame()[["code", "name", "group", "company", "sector"]]],
+                          ignore_index=True).drop_duplicates("code")
     if not explicit and settings.universe_mode == "zamaninda" and broad is not None:
         extra = sorted(set(broad["code"]) - set(codes))
         log(f"  Zamanında evren: {len(extra)} ek hissenin günlük verisi güncelleniyor (ilk seferde uzun sürer)...")
         for i, code in enumerate(extra, start=1):
+            if code in delisted and store.daily(code) is not None:
+                continue  # borsadan çıkmış: veri değişmez
             try:
                 update_daily(store, fetcher, code, settings)
             except Exception as exc:
@@ -139,8 +145,10 @@ def update_all(settings: Settings, statements: bool = True, codes: list[str] | N
     log(f"  {len(codes)} hisse. Günlük veri ve mali tablolar güncelleniyor...")
     for i, code in enumerate(codes, start=1):
         try:
-            update_daily(store, fetcher, code, settings)
-            if statements:
+            frozen = code in delisted
+            if not (frozen and store.daily(code) is not None):
+                update_daily(store, fetcher, code, settings)
+            if statements and not (frozen and store.statements(code) is not None):
                 update_statements(store, fetcher, code, settings)
         except Exception as exc:  # tek hisse hatası tüm güncellemeyi durdurmasın
             errors[code] = str(exc)

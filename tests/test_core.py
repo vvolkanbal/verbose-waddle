@@ -525,3 +525,43 @@ def test_pbo_and_deflated_sharpe():
     d_noise = robustness.deflated_sharpe(noise[:, int(np.argmax(srs))], srs)
     d_good = robustness.deflated_sharpe(good[:, 0], robustness._sharpe(good))
     assert d_noise["dsr"] < 0.9 and d_good["dsr"] > 0.95
+
+
+def test_dividend_tax_and_liquidity_limits():
+    idx = pd.bdate_range("2024-01-01", periods=60)
+    close = pd.Series(100.0, index=idx)
+    d = pd.DataFrame({"close": close, "high": close * 1.01, "low": close * 0.99, "vwap": close,
+                      "volume": 1e6, "atr14": 2.0, "close_raw": close.copy(), "capital": 1e9})
+    # 20. gün 5 TL temettü: düzeltilmiş fiyat öncesinde 0,95 katı
+    d.loc[idx[:20], "close"] = 95.0
+    d.loc[idx[:20], ["high", "low", "vwap"]] = [95.95, 94.05, 95.0]
+    s = Settings(stop_atr=2.0, trail_atr=0.0, target_atr=0.0, max_hold_days=30, commission=0.0, slippage=0.0)
+    a = backtest.prepare_arrays(d)
+    taxed = backtest.simulate_trade(d, 15, s, a)
+    free = backtest.simulate_trade(d, 15, s.with_overrides(dividend_tax=0.0), a)
+    assert taxed["div_tax"] == pytest.approx(0.15 * 5.0, rel=1e-3)
+    assert taxed["ret"] < free["ret"]
+    # likidite: 1 milyon TL günlük hacmin %5'i = 50 bin TL → en fazla 500 lot
+    tr = pd.DataFrame([{**free, "code": "X", "strategy": "k"}])
+    closes = d[["close"]].rename(columns={"close": "X"})
+    st = s.with_overrides(capital=10_000_000, max_weight=1.0, risk_per_trade=1.0, backtest_start="2024-01-01",
+                          cash_yield=False, impact_k=0.0)
+    res = backtest.run_portfolio(tr, closes, st)
+    assert res["trades"]["lot"].iloc[0] <= 0.05 * 1e6 / free["entry"] + 1
+    imp = backtest.run_portfolio(tr, closes, st.with_overrides(impact_k=1.0))
+    assert imp["impact_paid"] > 0 and imp["equity"].iloc[-1] < res["equity"].iloc[-1]
+
+
+def test_delisted_trade_closed_at_last_price():
+    idx = pd.bdate_range("2024-01-01", periods=80)
+    def mk(n):
+        c = pd.Series(np.linspace(100, 110, n), index=idx[:n])
+        return pd.DataFrame({"close": c, "high": c * 1.005, "low": c * 0.995, "vwap": c, "atr14": 1.0})
+    ind = {"GONE": mk(40), "LIVE": mk(80)}
+    sig = {k: pd.DataFrame({"k": False}, index=v.index) for k, v in ind.items()}
+    sig["GONE"].iloc[30, 0] = True
+    s = Settings(stop_atr=5, trail_atr=0, target_atr=0, max_hold_days=100, regime_filter=False,
+                 backtest_start="2024-01-01")
+    t = backtest.run_trades(ind, sig, s)
+    assert t.iloc[0]["status"] == "kapali" and t.iloc[0]["reason"] == "borsadan_cikis"
+    assert t.iloc[0]["exit_date"] == idx[39]
