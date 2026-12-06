@@ -109,10 +109,13 @@ def stale_warning(last_date: pd.Timestamp, data_dir: str | None = None) -> str |
 def cash_growth(dates: pd.DatetimeIndex, annual: pd.Series, factor: float) -> np.ndarray:
     """Ardışık işlem günleri arasında nakdin büyüme çarpanı (ilk gün 1).
 
-    Faiz takvim günü üzerinden bileşik işler; t-1 günündeki faiz t gününe kadar geçerlidir.
+    Politika faizi basit (bir hafta vadeli repo) faizdir; para piyasası getirisi her gün
+    yeniden yatırıldığı için günlük bileşik işletilir: (1 + r/365)^gün. Yüzde 50 faizde bu
+    yıllık yaklaşık 1,65 kat eder (basit faizin yıllık bileşik sayılması 1,50 verirdi).
+    t-1 günündeki faiz t gününe kadar geçerlidir.
     """
     dates = pd.DatetimeIndex(dates)
     r = annual.reindex(dates).ffill().fillna(0).to_numpy() * factor
     days = np.r_[0, np.diff(dates.to_numpy()).astype("timedelta64[D]").astype(float)]
     prev = np.r_[0, r[:-1]]
-    return (1 + prev) ** (days / 365)
+    return (1 + prev / 365) ** days

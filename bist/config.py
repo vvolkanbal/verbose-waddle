@@ -26,6 +26,9 @@ class Settings:
     lag_q1_q3: int = 60
     lag_q2: int = 75
     lag_annual: int = 130
+    # Bu yıldan itibaren yıllık satırlar yeniden düzenlenmiş (TMS 29) rakamlar; atılır ve TTM ara
+    # dönemden yıllıklandırılır. 0 = kapalı (eski davranış).
+    restated_annual_from: int = 2022
 
     # --- Temel analiz ---
     weight_sector: float = 0.6  # grup içi göreli ucuzluğun ağırlığı

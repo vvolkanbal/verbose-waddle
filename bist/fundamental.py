@@ -102,19 +102,51 @@ def statements_wide(long: pd.DataFrame) -> pd.DataFrame:
     return wide.drop(columns=["net_income_parent", "minority_equity"])
 
 
-def add_ttm(wide: pd.DataFrame) -> pd.DataFrame:
-    """Akım kalemler için TTM: YTD(t) + Yıllık(t-1) - YTD(aynı çeyrek, t-1)."""
+def seasonal_share(w: pd.DataFrame, before_year: int) -> np.ndarray:
+    """Her satır için yılbaşından beri gelirin yıllık gelire tipik oranı (mevsimsellik).
+
+    Yalnız ``before_year`` öncesi yıllardan (yeniden düzenleme olmayan dönem) şirketin kendi
+    medyan oranı kullanılır; yoksa veya aykırıysa ay / 12. Oran 0,6–1,6 × (ay / 12) ile sınırlanır.
+    """
+    codes = w.index.get_level_values("code")
+    per = w.index.get_level_values("period").to_numpy()
+    month, year = per % 100, per // 100
+    base = month / 12.0
+    rev = w["revenue"] if "revenue" in w else pd.Series(np.nan, index=w.index)
+    annual = rev.reindex(pd.MultiIndex.from_arrays([codes, year * 100 + 12])).to_numpy()
+    with np.errstate(divide="ignore", invalid="ignore"):
+        ratio = pd.Series(rev.to_numpy() / annual, index=w.index)
+    ok = (month != 12) & (year < before_year) & (rev.to_numpy() > 0) & (annual > 0)
+    hist = pd.DataFrame({"code": codes[ok], "month": month[ok], "r": ratio.to_numpy()[ok]})
+    med = hist.groupby(["code", "month"])["r"].median()
+    est = med.reindex(pd.MultiIndex.from_arrays([codes, month])).to_numpy()
+    est = np.where(np.isfinite(est), est, base)
+    return np.clip(est, 0.6 * base, np.minimum(1.6 * base, 1.0))
+
+
+def add_ttm(wide: pd.DataFrame, annualize_from: int = 0) -> pd.DataFrame:
+    """Akım kalemler için TTM: YTD(t) + Yıllık(t-1) - YTD(aynı çeyrek, t-1).
+
+    annualize_from > 0 ise o yıl ve sonrasındaki ara dönemlerde TTM, önceki yılın yıllık
+    satırı kullanılmadan YTD / mevsimsel pay olarak tahmin edilir (bkz. ``seasonal_share``,
+    ``drop_restated_annual``).
+    """
     w = wide.copy()
     codes = w.index.get_level_values("code")
     per = w.index.get_level_values("period").to_numpy()
     month = per % 100
     idx_prev_annual = pd.MultiIndex.from_arrays([codes, (per // 100 - 1) * 100 + 12])
     idx_prev_same = pd.MultiIndex.from_arrays([codes, per - 100])
+    share = seasonal_share(w, annualize_from - 1) if annualize_from else None
     for f in FLOW_FIELDS:
         cur = w[f].to_numpy()
         pa = w[f].reindex(idx_prev_annual).to_numpy()
         ps = w[f].reindex(idx_prev_same).to_numpy()
-        w[f + "_ttm"] = np.where(month == 12, cur, cur + pa - ps)
+        ttm = np.where(month == 12, cur, cur + pa - ps)
+        if annualize_from:
+            ann = (month != 12) & (per // 100 >= annualize_from)
+            ttm = np.where(ann, cur / share, ttm)
+        w[f + "_ttm"] = ttm
     # FAVÖK = brüt kâr + esas faaliyet giderleri (negatif) + amortisman
     core = (w["gross_profit_ttm"] + w["selling_exp_ttm"].fillna(0)
             + w["admin_exp_ttm"].fillna(0) + w["rnd_exp_ttm"].fillna(0))
@@ -199,13 +231,31 @@ def _usd_at_period_end(wide: pd.DataFrame, daily: dict[str, pd.DataFrame]) -> pd
     return pd.Series(vals, index=wide.index)
 
 
+def drop_restated_annual(wide: pd.DataFrame, from_year: int) -> pd.DataFrame:
+    """Enflasyon muhasebesi (TMS 29) döneminin yıllık satırlarını atar.
+
+    Veri kaynağı 2022 ve sonrası yıllık (12. ay) satırlarını, şirketin sonraki yıl
+    yayımladığı enflasyona göre yeniden düzenlenmiş karşılaştırmalı rakamlarla tutuyor:
+    özkaynak ve gelirler, o tarihte açıklanandan çok daha yüksek (2022'de medyan ~2,7 kat)
+    ve bir sonraki 1. çeyrekte geri düşüyor. Bu rakamlar açıklandıkları gün bilinmiyordu
+    (geleceğe bakma) ve ara dönemlerle aynı birimde değil. Bu satırlar atılınca yıllık
+    raporun beklendiği aralıkta 3. çeyrek rakamları geçerli kalır.
+    """
+    per = wide.index.get_level_values("period").to_numpy()
+    bad = (per % 100 == 12) & (per // 100 >= from_year)
+    return wide[~bad]
+
+
 def build_fundamentals(statements_long: pd.DataFrame, daily: dict[str, pd.DataFrame],
                        s: Settings) -> pd.DataFrame:
     """Dönem bazlı temel tablo (TTM, kalite, kullanılabilirlik tarihi)."""
     wide = statements_wide(statements_long)
     if wide.empty:
         return wide
-    wide = add_ttm(wide)
+    y = s.restated_annual_from
+    wide = add_ttm(wide, annualize_from=y + 1 if y else 0)
+    if y:
+        wide = drop_restated_annual(wide, y)
     wide = add_quality(wide, _usd_at_period_end(wide, daily))
     per = pd.Series(wide.index.get_level_values("period"), index=wide.index)
     wide["period_end"] = period_end(per).to_numpy()
@@ -241,7 +291,7 @@ def daily_panel(fund: pd.DataFrame, daily: dict[str, pd.DataFrame], universe: pd
             mk = member.get(code)
             if mk is None:
                 continue
-            m = m[mk.reindex(pd.DatetimeIndex(m["date"])).fillna(False).to_numpy()]
+            m = m[mk.reindex(pd.DatetimeIndex(m["date"])).fillna(False).astype(bool).to_numpy()]
         frames.append(m)
     if not frames:
         return pd.DataFrame()

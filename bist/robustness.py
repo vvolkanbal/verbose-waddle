@@ -96,9 +96,9 @@ def random_entry(ctx, trades: pd.DataFrame, cheap: dict | None, sims: int = 100,
         ok = (d.index >= start) & (arrays["atr"] > 0)
         ok[-1] = False
         if cheap is not None:
-            ok &= cheap.get(code, pd.Series(dtype=bool)).reindex(d.index).fillna(False).to_numpy()
+            ok &= cheap.get(code, pd.Series(dtype=bool)).reindex(d.index).fillna(False).astype(bool).to_numpy()
         if regime is not None:
-            ok &= regime.reindex(d.index).fillna(False).to_numpy()
+            ok &= regime.reindex(d.index).fillna(False).astype(bool).to_numpy()
         years = d.index.year.to_numpy()
         pool = {y: np.flatnonzero(ok & (years == y)) for y in np.unique(years)}
         for _, tr in g.iterrows():
@@ -145,7 +145,8 @@ def random_entry(ctx, trades: pd.DataFrame, cheap: dict | None, sims: int = 100,
             m = tab["donem"] == label
             tab.loc[m, "p_duzeltilmis"] = holm(tab.loc[m, "p_degeri"]).to_numpy()
         tab["yorum"] = np.where(tab["p_duzeltilmis"] < 0.05, "Sinyal rastgeleden anlamlı iyi",
-                                np.where(tab["p_degeri"] < 0.5, "Sinyal biraz iyi; fark anlamlı değil",
+                                np.where((tab["p_degeri"] < 0.5) & (tab["sinyal_ort_R"] > tab["rastgele_ort_R"]),
+                                         "Sinyal biraz iyi; fark anlamlı değil",
                                          "Sinyal rastgeleden iyi değil"))
     res.tables["Sinyal ve rastgele giriş karşılaştırması"] = tab
     res.notes += [
@@ -281,12 +282,12 @@ def walk_forward(ctx, grid: dict, min_trades: int = 20, warmup_years: int = 3) -
                 past = t[(t["strategy"] == strat) & (t["status"] == "kapali") & (t["exit_date"] < y0)]
                 if len(past) < min_trades:
                     continue
-                score = past["r_multiple"].mean()
+                score = past["ret"].mean()  # R stop genişliğine bağlı; getiri birimi ortak
                 if score > best_score:
                     best, best_score = combo, score
             choices.append({"yil": y, "strateji": _lbl(strat), "stop_ATR": best[0],
                             "hedef_ATR": best[1] if best[1] > 0 else "yok",
-                            "gecmis_ort_R": best_score if np.isfinite(best_score) else np.nan})
+                            "gecmis_ort_getiri_%": 100 * best_score if np.isfinite(best_score) else np.nan})
             for combo, parts in ((best, wf_parts), (default, def_parts)):
                 if combo not in grid:
                     continue
@@ -304,7 +305,7 @@ def walk_forward(ctx, grid: dict, min_trades: int = 20, warmup_years: int = 3) -
     res.tables["Yürüyen pencere ve sabit parametre karşılaştırması"] = pd.DataFrame(rows)
     res.tables["Her yıl seçilen parametreler"] = pd.DataFrame(choices)
     res.notes += [
-        f"Test {first}-{last} yılları. Her yıl başında, o tarihten önce kapanmış işlemlerde en yüksek ortalama R'yi veren "
+        f"Test {first}-{last} yılları. Her yıl başında, o tarihten önce kapanmış işlemlerde en yüksek ortalama işlem getirisini veren "
         f"stop/hedef kombinasyonu seçilir (en az {min_trades} işlem; yoksa varsayılan) ve yalnız o yıl uygulanır.",
         "Yürüyen pencere sonucu sabit parametreden belirgin kötüyse, geçmişte iyi görünen parametreler geleceği "
         "öngörmüyor demektir. Benzerse varsayılan parametreler tesadüfen seçilmiş iyi bir nokta değildir.",

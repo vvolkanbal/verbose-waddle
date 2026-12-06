@@ -120,7 +120,7 @@ def run_trades(ind: dict[str, pd.DataFrame], sigs: dict[str, pd.DataFrame], s: S
         arrays = prepare_arrays(d)
         ok = None
         if cheap is not None:
-            ok = cheap.get(code, pd.Series(dtype=bool)).reindex(d.index).fillna(False).to_numpy()
+            ok = cheap.get(code, pd.Series(dtype=bool)).reindex(d.index).fillna(False).astype(bool).to_numpy()
         pos = {dt: k for k, dt in enumerate(d.index)}
         for strat in sg.columns:
             busy_until = -1
@@ -269,6 +269,10 @@ def run_portfolio(trades: pd.DataFrame, closes: pd.DataFrame, s: Settings,
             if tr["status"] == "kapali":
                 by_exit.setdefault(tr["exit_date"], []).append(code)
             taken.append({**tr.to_dict(), "lot": shares})
+        # giriş günü kapanan işlemler (aynı gün stop): giriş döngüsünden sonra kapatılır
+        for code in by_exit.pop(dt, []):
+            p = positions.pop(code)
+            cash += p["shares"] * p["exit_px"] * (1 - s.slippage) * (1 - s.commission)
         mtm = sum(p["shares"] * closes.at[dt, c] for c, p in positions.items()
                   if c in closes.columns and not np.isnan(closes.at[dt, c]))
         equity_prev = cash + mtm

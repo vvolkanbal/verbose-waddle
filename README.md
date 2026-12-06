@@ -140,7 +140,7 @@ Hayatta kalma yanlılığı zamanında evrenle azaltılmıştır (yukarıya bak�
 
 ### Bilinen sınırlamalar
 - **Hayatta kalma yanlılığı (azaltıldı):** Zamanında evren kullanılır; ancak evren resmî listenin tahminidir ve kotasyondan çıkan şirketlerin verisi yoktur. "Güncel" evren seçilirse geçmiş sonuçlar olduğundan iyi görünür.
-- **Enflasyon muhasebesi (TMS 29):** 2023 sonrası tablolar enflasyona göre düzeltilmiştir. Yüksek enflasyon döneminde TTM toplamları ve yıllık kıyaslar tam tutarlı değildir.
+- **Enflasyon muhasebesi (TMS 29):** Veri kaynağı 2022 ve sonrası yıllık satırları sonradan yeniden düzenlenmiş rakamlarla tutar; bunlar açıklandıkları gün bilinmediği için kullanılmaz (`restated_annual_from`). Ara dönemlerde son 12 ay rakamı "yılbaşından beri × 12 / ay" olarak tahmin edilir; mevsimsel şirketlerde (ör. 1. çeyreği zayıf olanlar) bu tahmin sapabilir. Ara dönem rakamlarının da sonradan değiştirilip değiştirilmediği doğrulanamadı.
 - **Nominal getiri yanıltıcıdır:** TL bazında getiri enflasyon nedeniyle şişkin görünür. Değerlendirmede *endekse göre fazla getiri* ve *USD bazında* sonuçlar esas alınmalıdır.
 - **Nakit getirisi yaklaşıktır:** Politika faizinin sabit bir oranı kullanılır; gerçek fon getirisi, vergi ve masraflar zamanla değişir.
 - **Kapsam:** Temettü verimi ve holdinglerin net aktif değeri hesaplanmaz. Haber, yönetim kalitesi ve bilanço dipnotları değerlendirilmez.

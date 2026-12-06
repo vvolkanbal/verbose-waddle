@@ -43,6 +43,18 @@ class Context:
         return self.closes.index.max()
 
 
+def drop_non_trading(d: pd.DataFrame) -> pd.DataFrame:
+    """İşlem görmeyen günleri (işlem yasağı/durdurma: hacim 0 veya en düşük/en yüksek 0) atar.
+
+    Bu satırlar bırakılırsa ``low <= stop`` sahte stop tetikler ve ATR haftalarca şişer.
+    """
+    bad = pd.Series(False, index=d.index)
+    for col in ("volume", "low", "high", "close"):
+        if col in d:
+            bad |= ~(d[col] > 0)
+    return d[~bad]
+
+
 def _market_series(daily: dict, col: str) -> pd.Series:
     parts = [d[col] for d in daily.values() if col in d]
     return pd.concat(parts).groupby(level=0).last().sort_index().dropna() if parts else pd.Series(dtype=float)
@@ -66,7 +78,7 @@ def build_context(s: Settings, log=print) -> Context:
     elif s.universe_mode == "zamaninda":
         log("Uyarı: zamanında evren üyeliği yok; bugünkü BIST 100 listesi kullanılıyor (veri güncellemesi gerekli).")
     codes = uni["code"].tolist()
-    daily = store.all_daily(codes)
+    daily = {c: drop_non_trading(d) for c, d in store.all_daily(codes).items()}
     if mem is not None and not mem.empty:
         member = {c: membership_mod.daily_mask(mem, c, d.index) for c, d in daily.items()}
     stm = store.all_statements(codes)

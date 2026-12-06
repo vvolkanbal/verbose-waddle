@@ -76,6 +76,6 @@ def signals(d: pd.DataFrame, names, regime: pd.Series | None = None) -> pd.DataF
     for name in names:
         sig = STRATEGIES[name](d).fillna(False)
         if regime is not None:
-            sig &= regime.reindex(d.index).fillna(False)
+            sig &= regime.reindex(d.index).fillna(False).astype(bool)
         out[name] = sig.astype(bool)
     return out

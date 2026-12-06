@@ -101,7 +101,7 @@ def test_ttm_and_availability():
 
 
 def test_daily_panel_no_lookahead():
-    s = Settings(lag_q1_q3=60, lag_q2=60, lag_annual=60)
+    s = Settings(lag_q1_q3=60, lag_q2=60, lag_annual=60, restated_annual_from=0)
     data = {p: {"3C": 100.0 * (p % 100) / 12, "3Z": 10.0 * (p % 100) / 12, "1BL": 1000, "2O": 500,
                 "1A": 300, "2A": 200, "3D": 30.0 * (p % 100) / 12}
             for p in (202203, 202206, 202209, 202212, 202303)}
@@ -353,7 +353,7 @@ def test_idle_cash_earns_interest():
                                   "exit_px"])
     rate = pd.Series(0.20, index=idx)
     res = backtest.run_portfolio(empty, closes, s, cash_rate=rate)
-    assert res["equity"].iloc[-1] == pytest.approx(100_000 * 1.10)  # %20 × 0,5 = %10, 365 gün
+    assert res["equity"].iloc[-1] == pytest.approx(100_000 * (1 + 0.10 / 365) ** 365)  # %20 × 0,5 = %10, günlük bileşik
     off = backtest.run_portfolio(empty, closes, s.with_overrides(cash_yield=False), cash_rate=rate)
     assert off["equity"].iloc[-1] == pytest.approx(100_000)
 
@@ -403,3 +403,62 @@ def test_preregistered_variants_and_quality_filter():
                       "is_cheap": [True, True], "quality": [80.0, 60.0]})
     m = cheap_map(SimpleNamespace(panel=p), min_quality=70)
     assert bool(m["A"].iloc[0]) and not bool(m["B"].iloc[0])
+
+
+# ------------------------------------------------------------------ denetim düzeltmeleri (0.9.0)
+def test_same_day_exit_is_closed():
+    """Giriş günü stop olan işlem portföyden çıkmalı (eskiden sonsuza kadar açık kalıyordu)."""
+    s = Settings(capital=100_000, backtest_start="2024-01-01", cash_yield=False, commission=0.0, slippage=0.0,
+                 risk_per_trade=0.01, max_weight=0.2)
+    idx = pd.bdate_range("2024-01-01", periods=5)
+    closes = pd.DataFrame({"X": [10, 10, 10, 20, 40]}, index=idx, dtype=float)
+    tr = pd.DataFrame([{"code": "X", "status": "kapali", "signal_date": idx[0], "entry_date": idx[1],
+                        "entry": 10.0, "stop0": 9.0, "exit_date": idx[1], "exit_px": 9.0}])
+    res = backtest.run_portfolio(tr, closes, s)
+    assert res["open_positions"] == {}
+    lot = res["trades"]["lot"].iloc[0]
+    assert res["equity"].iloc[-1] == pytest.approx(100_000 - lot * 1.0)
+
+
+def test_adjustment_change_detected():
+    from bist.data.update import adjustment_changed
+    idx = pd.bdate_range("2026-07-20", periods=10)
+    old = pd.DataFrame({"close": np.linspace(100, 109, 10)}, index=idx)
+    same = old.iloc[3:].copy()
+    assert not adjustment_changed(old, same)
+    adj = same * 0.6  # arada bedelsiz: kaynak tüm geçmişi yeniden düzeltmiş
+    assert adjustment_changed(old, adj)
+    tiny = pd.DataFrame({"close": [0.0305, 0.0306]}, index=idx[:2])
+    assert not adjustment_changed(pd.concat([tiny, old.iloc[2:]]), pd.DataFrame({"close": [0.0306, 0.0306]}, index=idx[:2]).pipe(lambda d: pd.concat([d, old.iloc[2:]])))
+
+
+def test_non_trading_rows_dropped():
+    from bist.pipeline import drop_non_trading
+    idx = pd.bdate_range("2024-01-01", periods=3)
+    d = pd.DataFrame({"close": [10, 10, 11], "low": [9.5, 0, 10.5], "high": [10.5, 0, 11.2],
+                      "volume": [1e6, 0, 2e6]}, index=idx)
+    assert list(drop_non_trading(d).index) == [idx[0], idx[2]]
+
+
+def test_restated_annual_rows_dropped():
+    """TMS 29: 2022+ yıllık satırlar atılır, ara dönem TTM'i YTD × 12/ay olur."""
+    s = Settings(lag_q1_q3=60, lag_q2=60, lag_annual=60, restated_annual_from=2022)
+    data = {p: {"3C": 100.0 * (p % 100) / 12, "3Z": 10.0 * (p % 100) / 12, "1BL": 1000, "2O": 500,
+                "1A": 300, "2A": 200, "3D": 30.0 * (p % 100) / 12}
+            for p in (202209, 202212, 202303, 202306)}
+    data[202212]["2O"] = 1500  # yeniden düzenlenmiş, şişkin yıllık özkaynak
+    idx = pd.bdate_range("2022-01-01", "2023-12-31")
+    daily = {"AAA": pd.DataFrame({"close": 10.0, "mcap": 1000.0, "usdtry": 20.0}, index=idx.rename("date"))}
+    fund = fundamental.build_fundamentals(_long("AAA", "XI_29", data), daily, s)
+    pers = set(fund.index.get_level_values("period"))
+    assert 202212 not in pers and 202303 in pers
+    assert fund.xs(202303, level="period")["revenue_ttm"].iloc[0] == pytest.approx(25.0 * 4)
+
+
+def test_seasonal_share_from_clean_years():
+    idx = pd.MultiIndex.from_tuples([("A", 202003), ("A", 202012), ("A", 202103), ("A", 202112), ("A", 202403)],
+                                    names=["code", "period"])
+    w = pd.DataFrame({"revenue": [20.0, 100.0, 22.0, 110.0, 50.0]}, index=idx)
+    sh = fundamental.seasonal_share(w, 2022)
+    assert sh[-1] == pytest.approx(0.2)  # 1. çeyrek yıllık gelirin %20'si
+    assert sh[1] == pytest.approx(1.0)

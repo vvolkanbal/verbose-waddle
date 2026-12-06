@@ -18,10 +18,10 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 
 | Alan | Seviye | Seviye adı | Gerekçe | Son değişim |
 |---|---|---|---|---|
-| Veri | 3 | Doğrulanmış | Çarpanlar İş Yatırım'ın yayımladıklarıyla karşılaştırıldı: medyan sapma F/K %0,3, PD/DD %2,7. | 0.1.0 |
+| Veri | 3 | Doğrulanmış | Fiyat verisi bağımsız kaynakla doğrulandı; düzeltme değişikliği ve işlem görmeyen günler yakalanıyor. | 0.9.0 |
 | Temel analiz | 3 | Doğrulanmış | Banka düzeltmesiyle dört çarpan tüm gruplarda İş Yatırım ile tutarlı. | 0.1.1 |
 | Teknik sinyal | 2 | İşlevsel | Düzeltilmiş evrende kırılımın endekse göre fazla getirisi sıfıra yakın; diğer stratejiler negatif. | 0.7.0 |
-| Backtest | 3 | Doğrulanmış | Hayatta kalma yanlılığı büyük ölçüde azaltıldı; kotasyondan çıkan şirketlerin verisi olmadığı ve evren resmî listenin tahmini olduğu için tam giderilmedi. | 0.7.0 |
+| Backtest | 3 | Doğrulanmış | Bağımsız denetimde bulunan muhasebe hatası düzeltildi; mali tablo geleceğe bakması giderildi. | 0.9.0 |
 | Sağlamlık testleri | 3 | Doğrulanmış | Altı yöntem birim testli. Hayatta kalma yanlılığı düzeltmesi geçmiş endeks listesi gerektirdiği için yok. | 0.3.0 |
 | İleriye dönük takip | 2 | İşlevsel | Beş kâğıt portföy yan yana; iki tanesi önceden kaydedilmiş ileriye dönük test adayı. | 0.8.0 |
 | Kullanım ve raporlama | 3 | Doğrulanmış | Günlük çalışma tamamen otomatik; Colab defterleri isteğe bağlı inceleme için. | 0.6.0 |
@@ -39,8 +39,31 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 | 0.6.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 | 0.7.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 | 0.8.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
+| 0.9.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 
 ## Sürümler
+
+### 0.9.0 — Bağımsız denetim düzeltmeleri (2026-12-06)
+**Eklenenler**
+- Yeni ayar `restated_annual_from` (varsayılan 2022): enflasyon muhasebesiyle sonradan yeniden düzenlenmiş yıllık bilanço satırları atılır, ara dönemlerde son 12 ay rakamı yılbaşından beri olan rakam × 12 / ay olarak hesaplanır. 0 verilirse eski davranış.
+- Elle kontrol tablosu (docs/elle_kontrol_2026-12.md): 10 hissenin temel rakamları ve KAP'ta nasıl doğrulanacağı.
+**Düzeltmeler**
+- KRİTİK: Giriş günü stop olan işlem portföy simülasyonunda hiç kapanmıyordu; zarar yazılmıyor, pozisyon sonsuza kadar açık kalıp yer tutuyordu. Portföy getirisi ve düşüşü bu nedenle yanlıştı (kâğıt takip dahil).
+- KRİTİK: Artımlı veri güncellemesinde, iki güncelleme arasında temettü/bedelsiz/bölünme olursa eski ve yeni düzeltilmiş fiyatlar karışıp sahte fiyat sıçraması oluşuyordu. Örtüşen günlerde fiyat değişmişse artık tüm geçmiş yeniden indirilir.
+- Geleceğe bakma: Veri kaynağı 2022 ve sonrası yıllık satırları, sonraki yıl enflasyona göre yeniden düzenlenmiş rakamlarla tutuyor (2022 özkaynağı medyan ~2,7 kat şişkin, sonraki 1. çeyrekte geri düşüyor). Bu rakamlar açıklandıkları gün bilinmiyordu; artık kullanılmıyor.
+- İşlem görmeyen günler (hacim 0, en düşük/en yüksek 0; ör. işlem yasağı) sahte stop tetikliyor ve ATR'yi şişiriyordu; artık atılıyor.
+- Yürüyen pencere testi parametreyi ortalama R ile seçiyordu; R stop genişliğine bağlı olduğu için hep en dar stop seçiliyordu. Artık ortalama işlem getirisiyle seçilir.
+- Rastgele giriş testinde sinyalin ortalama R'si rastgele girişlerin ortalamasının altındayken de 'biraz iyi' yazılıyordu; düzeltildi.
+- Nakit getirisi: politika faizi basit faizdir; artık günlük bileşik işletilir (önceden yıllık bileşik sayılıp düşük hesaplanıyordu; %50 faizde 1,50 yerine 1,65 kat).
+**Bulgular**
+- Düzeltmelerden sonra (zamanında evren, kırılım, hedefsiz): 2016+ yıllık %29,2; XU100 %28,5; nakit %20,9; en büyük düşüş %-12 (XU100 %-30). 2023+: yıllık %37,3; nakit %36,9; XU100 %18,2. Nakde karşı fark küçük ve belirsiz.
+- Rastgele giriş testi (kırılım, hedefsiz, örneklem dışı): sinyalin ortalama R'si 0,98, aynı hisse ve yılda rastgele girişlerin 0,90; fark anlamlı değil (p=0,38). Endekse göre fazla getiri rastgele girişlerde daha yüksek. Getiri kırılım sinyalinden çok ucuzluk ve rejim filtresi, hedefsiz çıkış ve nakit getirisinden geliyor.
+- Son 12 ay tahmini, şirketin 2022 öncesi yıllardaki mevsimsel gelir dağılımıyla yapılır (ör. dördüncü çeyreği güçlü şirketlerde 9 ay × 4/3 yanıltır).
+- Bağımsız denetim fiyat verisini Yahoo ile karşılaştırdı (6 hisse, ~500 gün): günlük getiri farkı medyan %0,0002 veya altında.
+- Kalan bilinen sınırlamalar: ara dönem rakamlarının da sonradan düzeltilip düzeltilmediği doğrulanamadı; yıllıklandırılan son 12 ay rakamı mevsimselliği yok sayar; borsadan silinmiş şirketler evrende yok.
+**Yetenek seviyesi değişimi**
+- Veri: 3 (Doğrulanmış) — Fiyat verisi bağımsız kaynakla doğrulandı; düzeltme değişikliği ve işlem görmeyen günler yakalanıyor.
+- Backtest: 3 (Doğrulanmış) — Bağımsız denetimde bulunan muhasebe hatası düzeltildi; mali tablo geleceğe bakması giderildi.
 
 ### 0.8.0 — İleriye dönük test adayları (2026-12-06)
 **Eklenenler**

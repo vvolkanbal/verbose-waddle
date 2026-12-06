@@ -32,6 +32,21 @@ def update_universe(store: Store, fetcher: Fetcher, log=print) -> pd.DataFrame:
     return uni
 
 
+def adjustment_changed(old: pd.DataFrame, new: pd.DataFrame, tol: float = 1e-3) -> bool:
+    """Örtüşen günlerde düzeltilmiş kapanış değişmişse True (düzeltme katsayısı değişmiş)."""
+    # eski verinin son günü gün içi (kesinleşmemiş) olabilir; karşılaştırmaya alınmaz
+    common = old.index[old.index < old.index.max()].intersection(new.index)
+    if len(common) == 0 or "close" not in old or "close" not in new:
+        return len(common) == 0  # örtüşme yoksa güvenli taraf: yeniden indir
+    a, b = old.loc[common, "close"].astype(float), new.loc[common, "close"].astype(float)
+    ok = (a > 0) & (b > 0)
+    if not ok.any():
+        return False
+    diff = (b[ok] - a[ok]).abs()
+    # 4 ondalık yuvarlama nedeniyle çok düşük fiyatlarda küçük mutlak farklar normaldir
+    return bool(((diff > tol * a[ok]) & (diff > 2e-4)).any())
+
+
 def update_daily(store: Store, fetcher: Fetcher, code: str, settings: Settings) -> int:
     """Günlük veriyi günceller; eklenen satır sayısını döndürür."""
     old = store.daily(code)
@@ -42,6 +57,12 @@ def update_daily(store: Store, fetcher: Fetcher, code: str, settings: Settings) 
     new = isyatirim.fetch_daily(fetcher, code, start)
     if new.empty:
         return 0
+    if old is not None and not old.empty and adjustment_changed(old, new):
+        # Arada temettü/bedelsiz/bölünme olmuş: kaynak tüm geçmişi yeni duruma göre düzeltir.
+        # Eski satırlarla birleştirmek sahte fiyat sıçraması yaratır; tüm geçmiş yeniden indirilir.
+        full = isyatirim.fetch_daily(fetcher, code, pd.Timestamp(settings.price_start))
+        if not full.empty:
+            old, new = None, full
     if old is not None and not old.empty:
         merged = pd.concat([old[old.index < new.index.min()], new])
     else:
