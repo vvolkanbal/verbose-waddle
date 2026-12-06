@@ -1,5 +1,39 @@
 # Elle kontrol tablosu — temel veriler (Faz 2)
 
+## Doğrulama sonucu (2026-12-06, program tarafından yapıldı)
+
+**9 aylık ana ortaklık net kârı — 10/10 tuttu.** Bağımsız kaynak: şirketlerin KAP
+açıklamalarını aktaran haberler (Foreks, Bloomberg HT, CNBC-e, Endeks24 vb.).
+
+| Kod | Program | Bağımsız kaynak | Sonuç |
+|---|---:|---:|---|
+| AKBNK | 46,0 | 45,95 | ✓ |
+| ISCTR | 40,4 | 40,44 | ✓ |
+| KCHOL | 56,4 | 56,4 | ✓ |
+| SAHOL | 19,6 | 19,57 | ✓ (kaynaklar "net kâr" diyor; ana ortaklık ayrımı net değil) |
+| THYAO | 80,3 | 80,33 | ✓ |
+| TUPRS | 121,3 | 121,30 | ✓ |
+| BIMAS | 26,2 | 26,15 | ✓ |
+| FROTO | 19,3 | 19,26 | ✓ |
+| EREGL | 11,1 | 11,14 | ✓ |
+| ASELS | 26,5 | 26,47 | ✓ |
+
+**Özkaynak — dolaylı sınandı.** Haberlerde özkaynak rakamı yayımlanmadığı için bağımsız
+karşılaştırma yapılamadı. Bunun yerine programın okuduğu satırlar bilanço özdeşlikleriyle
+sınandı: aktif = pasif ve ana ortaklık özkaynağı + azınlık payları = toplam özkaynak.
+Veri setindeki 14.273 dönemin 14.272'sinde fark %0,5'in altında (tek istisna RTALB 2014/3,
+%0,6). 2026/9 döneminde 648 sınamanın hepsi geçti. Program yanlış satır okusaydı bu
+özdeşlikler bozulurdu. Bu sınama artık her çalıştırmada otomatik yapılır ve bozulursa
+"Veri uyarıları" bölümünde görünür.
+
+**Holding payları:** YKBNK %61,17 (Yapı Kredi'nin kendi ortaklık yapısı sayfası) doğrulandı.
+ARCLK için KAP'taki Koç Holding bağlı ortaklıklar tablosunda %48,53 görünüyor (önceki
+varsayım %40,5'ti); tablonun tarihi doğrulanamadığı için "doğrulanmadı" olarak işaretli.
+
+Aşağıdaki tablo ve yönergeler isteyen kullanıcının kendi kontrolü için duruyor.
+
+---
+
 Amaç: Programın bilanço rakamlarını doğru okuduğunu birkaç hissede bağımsız kaynakla
 karşılaştırarak doğrulamak. Program bir hissede yanlış rakam okuyorsa ucuzluk skoru ve
 tüm sonuçlar o hissede yanlış olur.

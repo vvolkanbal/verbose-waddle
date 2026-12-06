@@ -18,7 +18,7 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 
 | Alan | Seviye | Seviye adı | Gerekçe | Son değişim |
 |---|---|---|---|---|
-| Veri | 3 | Doğrulanmış | Fiyat verisi bağımsız kaynakla doğrulandı; düzeltme değişikliği ve işlem görmeyen günler yakalanıyor. | 0.9.0 |
+| Veri | 3 | Doğrulanmış | Fiyat ve net kâr bağımsız kaynaklarla doğrulandı; bilanço özdeşlikleri her çalıştırmada sınanıyor. | 0.10.1 |
 | Temel analiz | 3 | Doğrulanmış | Çarpanlara temettü verimi, PEG ve holding iskontosu eklendi; mali tablo geleceğe bakması giderildi. | 0.10.0 |
 | Teknik sinyal | 2 | İşlevsel | Düzeltilmiş evrende kırılımın endekse göre fazla getirisi sıfıra yakın; diğer stratejiler negatif. | 0.7.0 |
 | Backtest | 3 | Doğrulanmış | Bağımsız denetimde bulunan muhasebe hatası düzeltildi; mali tablo geleceğe bakması giderildi. | 0.9.0 |
@@ -41,8 +41,21 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 | 0.8.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 | 0.9.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 | 0.10.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
+| 0.10.1 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 
 ## Sürümler
+
+### 0.10.1 — Temel veri doğrulaması (2026-12-06)
+**Eklenenler**
+- Bilanço özdeşliği sınaması her çalıştırmada yapılır (aktif = pasif; ana ortaklık + azınlık = toplam özkaynak). Tutmazsa veri uyarısı verilir; program yanlış satır okuyorsa bu yakalanır.
+**Düzeltmeler**
+- Holding payları: YKBNK %61,17 (Yapı Kredi ortaklık yapısı sayfası), ARCLK %48,53 (KAP bağlı ortaklıklar tablosu; tarih doğrulanamadı).
+**Bulgular**
+- 10 hissenin 2026/9 ana ortaklık net kârı bağımsız kaynaklarla karşılaştırıldı: 10/10 tuttu (fark %0,5'in altında).
+- Bilanço özdeşlikleri veri setindeki 14.273 dönemin 14.272'sinde tuttu; 2026/9 döneminde hepsi.
+- Özkaynak rakamları haberlerde yayımlanmadığı için bağımsız kaynakla doğrudan karşılaştırılamadı; KAP'ın veri servislerine bu ortamdan erişim izni yok.
+**Yetenek seviyesi değişimi**
+- Veri: 3 (Doğrulanmış) — Fiyat ve net kâr bağımsız kaynaklarla doğrulandı; bilanço özdeşlikleri her çalıştırmada sınanıyor.
 
 ### 0.10.0 — Temettü verimi, PEG ve holding iskontosu (2026-12-06)
 **Eklenenler**

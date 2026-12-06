@@ -40,8 +40,8 @@ HOLDING_STAKES = [
     ("KCHOL", "TUPRS", 42.1, "Aracı kurum raporu, 2024 (etkin pay)", True),
     ("KCHOL", "FROTO", 38.7, "Aracı kurum raporu, 2024; Koç 2023 sunumu %39", True),
     ("KCHOL", "TOASO", 37.6, "Aracı kurum raporu, 2024", True),
-    ("KCHOL", "ARCLK", 40.5, "Doğrulanmadı (genel bilgi); KAP ortaklık yapısından kontrol edin", False),
-    ("KCHOL", "YKBNK", 61.2, "Doğrulanmadı (genel bilgi); KAP ortaklık yapısından kontrol edin", False),
+    ("KCHOL", "ARCLK", 48.53, "KAP, Koç Holding bağlı ortaklıklar tablosu (doğrudan pay; tablo tarihi doğrulanamadı)", False),
+    ("KCHOL", "YKBNK", 61.17, "Yapı Kredi ortaklık yapısı sayfası: Koç Holding %20,22 + Koç Finansal Hizmetler", True),
 ]
 
 

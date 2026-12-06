@@ -272,6 +272,25 @@ RELEASES = [
             "temel": (3, "Çarpanlara temettü verimi, PEG ve holding iskontosu eklendi; mali tablo geleceğe bakması giderildi."),
         },
     },
+    {
+        "version": "0.10.1", "date": "2026-12-06", "title": "Temel veri doğrulaması",
+        "added": [
+            "Bilanço özdeşliği sınaması her çalıştırmada yapılır (aktif = pasif; ana ortaklık + azınlık = toplam özkaynak). "
+            "Tutmazsa veri uyarısı verilir; program yanlış satır okuyorsa bu yakalanır.",
+        ],
+        "fixed": [
+            "Holding payları: YKBNK %61,17 (Yapı Kredi ortaklık yapısı sayfası), ARCLK %48,53 (KAP bağlı ortaklıklar tablosu; tarih doğrulanamadı).",
+        ],
+        "findings": [
+            "10 hissenin 2026/9 ana ortaklık net kârı bağımsız kaynaklarla karşılaştırıldı: 10/10 tuttu (fark %0,5'in altında).",
+            "Bilanço özdeşlikleri veri setindeki 14.273 dönemin 14.272'sinde tuttu; 2026/9 döneminde hepsi.",
+            "Özkaynak rakamları haberlerde yayımlanmadığı için bağımsız kaynakla doğrudan karşılaştırılamadı; KAP'ın "
+            "veri servislerine bu ortamdan erişim izni yok.",
+        ],
+        "levels": {
+            "veri": (3, "Fiyat ve net kâr bağımsız kaynaklarla doğrulandı; bilanço özdeşlikleri her çalıştırmada sınanıyor."),
+        },
+    },
 ]
 
 PLANNED = [

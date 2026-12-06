@@ -102,6 +102,37 @@ def statements_wide(long: pd.DataFrame) -> pd.DataFrame:
     return wide.drop(columns=["net_income_parent", "minority_equity"])
 
 
+# Bilanço özdeşlikleri: (grup, ad, sol kalemler, sağ kalem). Program yanlış satır okursa bozulur.
+IDENTITIES = [
+    ("XI_29", "aktif = pasif", ["1BL"], "2ODB"),
+    ("XI_29", "ana ortaklık + azınlık = toplam özkaynak", ["2O", "2ODA"], "2N"),
+    ("UFRS", "aktif = pasif", ["1Z"], "2Z"),
+    ("UFRS_K", "aktif = pasif", ["1Z"], "2Z"),
+]
+
+
+def identity_check(statements_long: pd.DataFrame, tol: float = 0.005) -> pd.DataFrame:
+    """Her hissenin son döneminde bilanço özdeşliklerini sınar; tutmayanları döndürür."""
+    if statements_long.empty:
+        return pd.DataFrame(columns=["kod", "donem", "sinama", "fark_%"])
+    s = statements_long
+    last = s.groupby("code")["period"].transform("max")
+    s = s[s["period"] == last]
+    w = s.pivot_table(index=["code", "period", "group"], columns="item", values="value", aggfunc="last")
+    rows = []
+    for (code, per, grp), r in w.iterrows():
+        for g, name, left, right in IDENTITIES:
+            if g != grp or right not in r or any(k not in r for k in left):
+                continue
+            a, b = sum(r[k] for k in left), r[right]
+            if not (np.isfinite(a) and np.isfinite(b)) or max(abs(a), abs(b)) == 0:
+                continue
+            diff = abs(a - b) / max(abs(a), abs(b))
+            if diff >= tol:
+                rows.append({"kod": code, "donem": int(per), "sinama": name, "fark_%": 100 * diff})
+    return pd.DataFrame(rows, columns=["kod", "donem", "sinama", "fark_%"])
+
+
 def seasonal_share(w: pd.DataFrame, before_year: int) -> np.ndarray:
     """Her satır için yılbaşından beri gelirin yıllık gelire tipik oranı (mevsimsellik).
 

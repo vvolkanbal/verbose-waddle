@@ -493,3 +493,11 @@ def test_holding_discount_and_peg():
     assert "H" not in extras.holding_discount({"H": mcap["H"], "A": mcap["A"]}, st)  # eksik iştirak: hesaplanmaz
     pg = extras.peg(pd.Series([10.0, 10.0, -5.0]), pd.Series([0.20, 0.01, 0.30]))
     assert pg.iloc[0] == pytest.approx(0.5) and np.isnan(pg.iloc[1]) and np.isnan(pg.iloc[2])
+
+
+def test_balance_identity_check():
+    rows = [("A", 202609, "XI_29", k, v) for k, v in {"1BL": 100.0, "2ODB": 100.0, "2O": 60.0, "2ODA": 5.0, "2N": 65.0}.items()]
+    rows += [("B", 202609, "XI_29", k, v) for k, v in {"1BL": 100.0, "2ODB": 100.0, "2O": 60.0, "2ODA": 5.0, "2N": 80.0}.items()]
+    long = pd.DataFrame(rows, columns=["code", "period", "group", "item", "value"])
+    bad = fundamental.identity_check(long)
+    assert list(bad["kod"]) == ["B"]

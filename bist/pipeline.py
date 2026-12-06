@@ -136,6 +136,10 @@ def data_quality(daily: dict, stm: pd.DataFrame, last: pd.Timestamp) -> list[str
         lag = latest[latest < latest.max() - 100]
         if len(lag):
             out.append("Mali tablosu 1 yıldan eski: " + ", ".join(lag.index))
+        bad = fundamental.identity_check(stm)
+        for r in bad.itertuples():
+            out.append(f"{r.kod} {r.donem}: bilanço özdeşliği tutmuyor ({r.sinama}, fark %{r._4:.1f}); "
+                       "mali tablo yanlış okunuyor olabilir")
     if (last - pd.Timestamp.today().normalize()).days < -7:
         out.append(f"Son veri tarihi {last.date()}; veri güncellemesi gerekebilir.")
     return out
