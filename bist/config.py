@@ -29,6 +29,8 @@ class Settings:
     # Bu yıldan itibaren yıllık satırlar yeniden düzenlenmiş (TMS 29) rakamlar; atılır ve TTM ara
     # dönemden yıllıklandırılır. 0 = kapalı (eski davranış).
     restated_annual_from: int = 2022
+    # Geliştirme boyunca denenen toplam yapılandırma sayısı (düzeltilmiş Sharpe için); 0 = yalnız ızgara
+    trials_tried: int = 0
 
     # --- Temel analiz ---
     weight_sector: float = 0.6  # grup içi göreli ucuzluğun ağırlığı

@@ -57,7 +57,7 @@ LEVEL4_CRITERIA = {
     ],
     "saglamlik": [
         ("Rastgele giriş, bootstrap, duyarlılık, maliyet, yürüyen pencere, dönem", "tamam"),
-        ("Denenen tüm varyantlar için aşırı uyum olasılığı (PBO) ve düzeltilmiş Sharpe", "eksik"),
+        ("Denenen tüm varyantlar için aşırı uyum olasılığı (PBO) ve düzeltilmiş Sharpe", "tamam"),
     ],
     "takip": [
         ("Karar kuralları önceden yazılı (işlem sayısı, kâr faktörü, endeks ve nakit karşılaştırması)", "tamam"),
@@ -349,6 +349,29 @@ RELEASES = [
         ],
         "fixed": [],
         "levels": {},
+    },
+    {
+        "version": "0.12.0", "date": "2026-12-06", "title": "Aşırı uyum ölçümü",
+        "added": [
+            "Yeni sağlamlık yöntemi 'asiri_uyum': denenen tüm varyantlar (strateji × stop × hedef) üzerinden backtest aşırı "
+            "uyum olasılığı (PBO, CSCV yöntemi) ve en iyi varyant için çoklu denemeye göre düzeltilmiş Sharpe (DSR). "
+            "Getiriler aynı tutma süresindeki nakit getirisine göre ölçülür. Backtest defterinde seçilebilir.",
+            "Ayar `trials_tried`: geliştirme boyunca denenen toplam yapılandırma sayısı düzeltmeye eklenebilir.",
+        ],
+        "fixed": [],
+        "findings": [
+            "80 varyant (5 strateji × 16 stop/hedef), 2016-2026, nakde göre: PBO 0,21 (geçmişte en iyi görünenin yeni dönemde "
+            "ortalamanın altında kalma olasılığı düşük-orta). Sıralama tutarlı: en iyiler hep 'Ucuz + rejim' ve 'Ucuz + hisse "
+            "trendi'; 'Trend dönüşü' hep en kötü.",
+            "Ama en iyi varyantın nakde göre yıllık Sharpe'ı 0,82, 80 denemede şansla ulaşılabilecek eşik 0,89: DSR 0,40 "
+            "(200 deneme varsayımıyla 0,23). Nakde göre fazla getiri şanstan ayırt edilemiyor.",
+            "Yalnız 2023+ döneminde seçilen varyantın örneklem dışı Sharpe'ı medyanda ~0; ayrımların yarısında negatif.",
+            "Sonuç: Strateji ailesi seçimi tutarlı, ama nakde karşı kanıtlanmış bir üstünlük yok. Gerçek para için ileriye "
+            "dönük kanıt şart.",
+        ],
+        "levels": {
+            "saglamlik": (4, "Yedi yöntem; aşırı uyum olasılığı ve çoklu denemeye göre düzeltilmiş Sharpe nakde göre ölçülüyor."),
+        },
     },
 ]
 

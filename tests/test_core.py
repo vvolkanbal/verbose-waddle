@@ -509,3 +509,19 @@ def test_paper_gate_requires_beating_cash():
     assert portfolio_gate(ev, {"getiri_%": 10.0, "nakit_ayni_donem_%": 20.0})["status"] == "NAKDİ GEÇEMEDİ"
     assert portfolio_gate(ev, {"getiri_%": 25.0, "nakit_ayni_donem_%": 20.0})["status"] == "GEÇİŞ ÖLÇÜTLERİ SAĞLANDI"
     assert portfolio_gate({"status": "YETERSİZ ÖRNEK"}, {"getiri_%": 1.0, "nakit_ayni_donem_%": 2.0})["status"] == "YETERSİZ ÖRNEK"
+
+
+def test_pbo_and_deflated_sharpe():
+    from bist import robustness
+    rng = np.random.default_rng(0)
+    noise = rng.normal(0, 0.05, size=(120, 20))  # hiçbir varyantın gerçek üstünlüğü yok
+    vals = [robustness.pbo(np.random.default_rng(k).normal(0, 0.05, size=(120, 20)), n_blocks=8)["pbo"]
+            for k in range(20)]
+    assert 0.35 < np.mean(vals) < 0.65  # gürültüde PBO ~0,5 olmalı
+    good = noise.copy()
+    good[:, 0] += 0.04  # bir varyant gerçekten iyi
+    assert robustness.pbo(good, n_blocks=8)["pbo"] < 0.1
+    srs = robustness._sharpe(noise)
+    d_noise = robustness.deflated_sharpe(noise[:, int(np.argmax(srs))], srs)
+    d_good = robustness.deflated_sharpe(good[:, 0], robustness._sharpe(good))
+    assert d_noise["dsr"] < 0.9 and d_good["dsr"] > 0.95

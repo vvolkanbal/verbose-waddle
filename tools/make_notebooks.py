@@ -294,11 +294,13 @@ YURUYEN_PENCERE = True  #@param {type:"boolean"}
 #@markdown Parametreler her yıl yalnız geçmişe bakılarak seçilseydi?
 DONEM_KIRILIMI = True  #@param {type:"boolean"}
 #@markdown Sonuç birkaç iyi yıldan mı geliyor?
+ASIRI_UYUM_OLASILIGI = True  #@param {type:"boolean"}
+#@markdown Bu kadar varyant denendiyse en iyisi şans eseri mi iyi görünüyor? (PBO, düzeltilmiş Sharpe; nakde göre)
 RASTGELE_SIMULASYON_SAYISI = 100  #@param {type:"integer"}
 from bist import robustness
 secim = {"rastgele": RASTGELE_GIRIS_KIYASI, "bootstrap": BOOTSTRAP_GUVEN_ARALIGI,
          "duyarlilik": PARAMETRE_DUYARLILIGI, "maliyet": MALIYET_STRES_TESTI,
-         "yuruyen": YURUYEN_PENCERE, "donem": DONEM_KIRILIMI}
+         "yuruyen": YURUYEN_PENCERE, "donem": DONEM_KIRILIMI, "asiri_uyum": ASIRI_UYUM_OLASILIGI}
 yontemler = [k for k, v in secim.items() if v]
 if not yontemler:
     print("Hiçbir test seçilmedi.")

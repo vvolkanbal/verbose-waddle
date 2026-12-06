@@ -15,9 +15,11 @@ sınar. Her yöntem ayrı seçilebilir:
 - ``yuruyen``: Yürüyen pencere testi. Her yıl parametreler yalnız o yıldan önce
   kapanmış işlemlere bakılarak seçilir ve o yıl test edilir.
 - ``donem``: Yıllara ve piyasa yönüne (XU100'ün son 6 aylık getirisi) göre kırılım.
+- ``asiri_uyum``: Denenen tüm varyantlar (strateji × stop × hedef) üzerinden backtest aşırı
+  uyum olasılığı (PBO, Bailey ve ark. 2017, CSCV yöntemi) ve en iyi varyant için çoklu
+  denemeye göre düzeltilmiş Sharpe (Deflated Sharpe, Bailey ve López de Prado 2014).
 
-Hayatta kalma yanlılığı düzeltmesi geçmiş endeks bileşen listeleri gerektirdiği
-için bu modülde yoktur.
+Hayatta kalma yanlılığı veri katmanında (zamanında evren) ele alınır.
 """
 
 from __future__ import annotations
@@ -38,6 +40,7 @@ METHODS = {
     "maliyet": "Maliyet stres testi",
     "yuruyen": "Yürüyen pencere testi",
     "donem": "Dönem ve piyasa yönü kırılımı",
+    "asiri_uyum": "Aşırı uyum olasılığı (PBO, düzeltilmiş Sharpe)",
 }
 STOP_GRID = (1.5, 2.0, 2.5, 3.0)
 TARGET_GRID = (3.0, 4.0, 6.0, 0.0)  # 0 = hedef yok
@@ -366,11 +369,146 @@ def run(ctx, methods=None, trades: pd.DataFrame | None = None, sims: int = 100, 
             r = sensitivity(ctx, grid) if m == "duyarlilik" else walk_forward(ctx, grid)
         elif m == "maliyet":
             r = cost_stress(ctx, cheap, trades)
+        elif m == "asiri_uyum":
+            if grid is None:
+                grid = _grid_trades(ctx, cheap, log)
+            r = overfitting(ctx, grid)
         else:
             r = period_breakdown(ctx, trades)
         r.seconds = time.time() - t0
         out[m] = r
     return out
+
+
+# ------------------------------------------------------------------ aşırı uyum
+def _cash_index(ctx) -> pd.Series | None:
+    from bist.rates import cash_growth
+    cr = getattr(ctx, "cash_rate", None)
+    if cr is None or not len(cr):
+        return None
+    idx = pd.DatetimeIndex(cr.index)
+    return pd.Series(np.cumprod(cash_growth(idx, cr, ctx.settings.cash_yield_factor)), index=idx)
+
+
+def variant_returns(grid: dict, cash_index: pd.Series | None = None) -> pd.DataFrame:
+    """Ay × varyant matrisi: o ay kapanan işlemlerin ortalama getirisi (işlem yoksa 0).
+
+    Varyant = (strateji, stop, hedef). Aylık seri, varyantları aynı takvimde kıyaslamayı sağlar.
+    cash_index verilirse her işlemin getirisinden aynı tutma süresindeki nakit getirisi düşülür
+    (rakip nakit olduğu için).
+    """
+    cols = {}
+    months = None
+    for (st, tg), t in grid.items():
+        t = _closed(t).copy()
+        if cash_index is not None:
+            c = cash_index.reindex(pd.DatetimeIndex(t["exit_date"]), method="ffill").to_numpy() / \
+                cash_index.reindex(pd.DatetimeIndex(t["entry_date"]), method="ffill").to_numpy()
+            t["ret"] = t["ret"] - (np.nan_to_num(c, nan=1.0) - 1)
+        for strat, g in t.groupby("strategy"):
+            m = g.groupby(g["exit_date"].dt.to_period("M"))["ret"].mean()
+            cols[f"{_lbl(strat)} | stop {st} | hedef {tg if tg > 0 else 'yok'}"] = m
+            months = m.index if months is None else months.union(m.index)
+    if not cols:
+        return pd.DataFrame()
+    full = pd.period_range(months.min(), months.max(), freq="M")
+    return pd.DataFrame({k: v.reindex(full) for k, v in cols.items()}).fillna(0.0)
+
+
+def _sharpe(x: np.ndarray) -> np.ndarray:
+    sd = x.std(axis=0, ddof=1)
+    return np.where(sd > 0, x.mean(axis=0) / np.where(sd > 0, sd, 1), 0.0)
+
+
+def pbo(M: np.ndarray, n_blocks: int = 12) -> dict:
+    """Kombinatoryal simetrik çapraz doğrulama (CSCV) ile aşırı uyum olasılığı.
+
+    Zaman ekseni ``n_blocks`` bloğa bölünür; blokların her yarı-yarı ayrımında örneklem içinde
+    en yüksek Sharpe'lı varyant seçilir ve örneklem dışındaki sırası bulunur. PBO, seçilen
+    varyantın örneklem dışında medyanın altında kaldığı ayrımların oranıdır.
+    """
+    from itertools import combinations
+    T, N = M.shape
+    if N < 2 or T < n_blocks * 2:
+        return {"pbo": np.nan, "ayrim": 0}
+    blocks = np.array_split(np.arange(T), n_blocks)
+    logits, oos_sr, is_sr = [], [], []
+    for comb in combinations(range(n_blocks), n_blocks // 2):
+        is_idx = np.concatenate([blocks[i] for i in comb])
+        oos_idx = np.concatenate([blocks[i] for i in range(n_blocks) if i not in comb])
+        s_is, s_oos = _sharpe(M[is_idx]), _sharpe(M[oos_idx])
+        best = int(np.argmax(s_is))
+        rank = (s_oos < s_oos[best]).sum() + 0.5 * ((s_oos == s_oos[best]).sum() - 1) + 1
+        w = rank / (N + 1)
+        logits.append(np.log(w / (1 - w)))
+        is_sr.append(s_is[best])
+        oos_sr.append(s_oos[best])
+    logits = np.array(logits)
+    return {"pbo": float((logits <= 0).mean()), "ayrim": len(logits),
+            "secilen_oos_sharpe_medyan": float(np.median(oos_sr)),
+            "secilen_is_sharpe_medyan": float(np.median(is_sr)),
+            "oos_sharpe_negatif_%": float(100 * (np.array(oos_sr) < 0).mean())}
+
+
+def deflated_sharpe(x: np.ndarray, trial_srs: np.ndarray, n_trials: int | None = None) -> dict:
+    """En iyi varyantın Sharpe'ının, N denemenin en iyisinin şansla ulaşacağı Sharpe'tan büyük
+    olma olasılığı (Deflated Sharpe Ratio). Aylık seri üzerinden hesaplanır."""
+    from statistics import NormalDist
+    nd = NormalDist()
+    x = np.asarray(x, float)
+    T = len(x)
+    n = int(n_trials or len(trial_srs))
+    sr = float(x.mean() / x.std(ddof=1)) if x.std(ddof=1) > 0 else 0.0
+    z = (x - x.mean()) / (x.std(ddof=0) or 1)
+    skew, kurt = float((z ** 3).mean()), float((z ** 4).mean())
+    v = float(np.var(trial_srs, ddof=1)) if len(trial_srs) > 1 else 0.0
+    g = 0.5772156649
+    sr0 = np.sqrt(v) * ((1 - g) * nd.inv_cdf(1 - 1 / n) + g * nd.inv_cdf(1 - 1 / (n * np.e))) if n > 1 else 0.0
+    den = np.sqrt(max(1 - skew * sr + (kurt - 1) / 4 * sr ** 2, 1e-12))
+    dsr = nd.cdf((sr - sr0) * np.sqrt(T - 1) / den) if T > 1 else np.nan
+    return {"aylik_sharpe": sr, "yillik_sharpe": sr * np.sqrt(12), "sans_esigi_aylik_sharpe": float(sr0),
+            "deneme_sayisi": n, "ay": T, "carpiklik": skew, "basiklik": kurt, "dsr": float(dsr)}
+
+
+def overfitting(ctx, grid: dict, n_blocks: int = 12) -> MethodResult:
+    res = MethodResult("asiri_uyum")
+    R = variant_returns(grid, _cash_index(ctx))
+    if R.empty or R.shape[1] < 2:
+        res.notes.append("Yeterli varyant yok.")
+        return res
+    s = ctx.settings
+    extra = int(getattr(s, "trials_tried", 0) or 0)
+    p = pbo(R.to_numpy(), n_blocks)
+    srs = _sharpe(R.to_numpy())
+    best = R.columns[int(np.argmax(srs))]
+    n_trials = max(R.shape[1], extra)
+    d = deflated_sharpe(R[best].to_numpy(), srs, n_trials)
+    res.tables["Özet"] = pd.DataFrame([
+        {"olcut": "Varyant sayısı (bu testte)", "deger": R.shape[1]},
+        {"olcut": "Düzeltmede kullanılan deneme sayısı", "deger": n_trials},
+        {"olcut": "Ay sayısı", "deger": R.shape[0]},
+        {"olcut": "PBO (aşırı uyum olasılığı)", "deger": p["pbo"]},
+        {"olcut": "Seçilen varyantın örneklem dışı Sharpe'ı negatif olan ayrımlar %", "deger": p.get("oos_sharpe_negatif_%")},
+        {"olcut": "En iyi varyant", "deger": best},
+        {"olcut": "En iyi varyant yıllık Sharpe (aylık işlem getirisi serisi)", "deger": d["yillik_sharpe"]},
+        {"olcut": "Şans eşiği (yıllık Sharpe)", "deger": d["sans_esigi_aylik_sharpe"] * np.sqrt(12)},
+        {"olcut": "Düzeltilmiş Sharpe olasılığı (DSR)", "deger": d["dsr"]},
+    ])
+    res.tables["Varyantlar (yıllık Sharpe)"] = (pd.Series(srs * np.sqrt(12), index=R.columns)
+                                               .sort_values(ascending=False).rename("yillik_sharpe").to_frame())
+    verdict = ("Aşırı uyum riski düşük" if p["pbo"] < 0.2 else
+               "Aşırı uyum riski orta" if p["pbo"] < 0.5 else "Aşırı uyum riski yüksek")
+    res.notes += [
+        f"PBO {p['pbo']:.2f}: {verdict}. PBO, geçmişte en iyi görünen varyantın yeni dönemde ortalamanın altında kalma "
+        "olasılığıdır; 0,5 yazı-tura demektir.",
+        f"DSR {d['dsr']:.2f}: en iyi varyantın Sharpe'ının, {n_trials} deneme arasından şansla çıkabilecek en iyi "
+        "Sharpe'ı aşma olasılığı. 0,95 üstü güçlü kanıt sayılır.",
+        "Getiri serisi her ay kapanan işlemlerin, aynı sürede nakitte kalmaya göre fazla getirisinin ortalamasıdır "
+        "(portföy değil); varyantları aynı ölçekte "
+        "sıralamak içindir. Geliştirme sırasında denenen ama bu ızgarada olmayan yapılandırmalar ayarlardaki "
+        "trials_tried ile deneme sayısına eklenebilir.",
+    ]
+    return res
 
 
 def save_report(ctx, results: dict, name: str = "saglamlik") -> str:

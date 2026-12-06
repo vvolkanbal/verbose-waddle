@@ -22,7 +22,7 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 | Temel analiz | 3 | Doğrulanmış | Çarpanlara temettü verimi, PEG ve holding iskontosu eklendi; mali tablo geleceğe bakması giderildi. | 0.10.0 |
 | Teknik sinyal | 2 | İşlevsel | Düzeltilmiş evrende kırılımın endekse göre fazla getirisi sıfıra yakın; diğer stratejiler negatif. | 0.7.0 |
 | Backtest | 3 | Doğrulanmış | Bağımsız denetimde bulunan muhasebe hatası düzeltildi; mali tablo geleceğe bakması giderildi. | 0.9.0 |
-| Sağlamlık testleri | 3 | Doğrulanmış | Altı yöntem birim testli. Hayatta kalma yanlılığı düzeltmesi geçmiş endeks listesi gerektirdiği için yok. | 0.3.0 |
+| Sağlamlık testleri | 4 | İleri | Yedi yöntem; aşırı uyum olasılığı ve çoklu denemeye göre düzeltilmiş Sharpe nakde göre ölçülüyor. | 0.12.0 |
 | İleriye dönük takip | 2 | İşlevsel | Beş kâğıt portföy yan yana; iki tanesi önceden kaydedilmiş ileriye dönük test adayı. | 0.8.0 |
 | Kullanım ve raporlama | 3 | Doğrulanmış | Günlük çalışma tamamen otomatik; Colab defterleri isteğe bağlı inceleme için. | 0.6.0 |
 
@@ -47,7 +47,7 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 | Backtest | Temettü stopajı | eksik |
 | Backtest | Bağımsız denetimden geçti | tamam |
 | Sağlamlık testleri | Rastgele giriş, bootstrap, duyarlılık, maliyet, yürüyen pencere, dönem | tamam |
-| Sağlamlık testleri | Denenen tüm varyantlar için aşırı uyum olasılığı (PBO) ve düzeltilmiş Sharpe | eksik |
+| Sağlamlık testleri | Denenen tüm varyantlar için aşırı uyum olasılığı (PBO) ve düzeltilmiş Sharpe | tamam |
 | İleriye dönük takip | Karar kuralları önceden yazılı (işlem sayısı, kâr faktörü, endeks ve nakit karşılaştırması) | tamam |
 | İleriye dönük takip | Kayıtların zamanı değiştirilemez biçimde tutuluyor (otomatik-rapor dalının git geçmişi) | tamam |
 | İleriye dönük takip | En az bir portföyde 30 zamanında kaydedilmiş kapanan işlem | zaman |
@@ -73,8 +73,21 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 | 0.10.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 | 0.10.1 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 | 0.11.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
+| 0.12.0 | 3 | 3 | 2 | 3 | 4 | 2 | 3 |
 
 ## Sürümler
+
+### 0.12.0 — Aşırı uyum ölçümü (2026-12-06)
+**Eklenenler**
+- Yeni sağlamlık yöntemi 'asiri_uyum': denenen tüm varyantlar (strateji × stop × hedef) üzerinden backtest aşırı uyum olasılığı (PBO, CSCV yöntemi) ve en iyi varyant için çoklu denemeye göre düzeltilmiş Sharpe (DSR). Getiriler aynı tutma süresindeki nakit getirisine göre ölçülür. Backtest defterinde seçilebilir.
+- Ayar `trials_tried`: geliştirme boyunca denenen toplam yapılandırma sayısı düzeltmeye eklenebilir.
+**Bulgular**
+- 80 varyant (5 strateji × 16 stop/hedef), 2016-2026, nakde göre: PBO 0,21 (geçmişte en iyi görünenin yeni dönemde ortalamanın altında kalma olasılığı düşük-orta). Sıralama tutarlı: en iyiler hep 'Ucuz + rejim' ve 'Ucuz + hisse trendi'; 'Trend dönüşü' hep en kötü.
+- Ama en iyi varyantın nakde göre yıllık Sharpe'ı 0,82, 80 denemede şansla ulaşılabilecek eşik 0,89: DSR 0,40 (200 deneme varsayımıyla 0,23). Nakde göre fazla getiri şanstan ayırt edilemiyor.
+- Yalnız 2023+ döneminde seçilen varyantın örneklem dışı Sharpe'ı medyanda ~0; ayrımların yarısında negatif.
+- Sonuç: Strateji ailesi seçimi tutarlı, ama nakde karşı kanıtlanmış bir üstünlük yok. Gerçek para için ileriye dönük kanıt şart.
+**Yetenek seviyesi değişimi**
+- Sağlamlık testleri: 4 (İleri) — Yedi yöntem; aşırı uyum olasılığı ve çoklu denemeye göre düzeltilmiş Sharpe nakde göre ölçülüyor.
 
 ### 0.11.0 — 4. seviye ölçütleri (2026-12-06)
 **Eklenenler**
