@@ -24,6 +24,8 @@ resmî listeyi kopyalamak değil, her tarihte yalnız geçmiş veriyle tanımlan
 
 from __future__ import annotations
 
+import os
+
 import numpy as np
 import pandas as pd
 
@@ -49,9 +51,49 @@ DELISTED = [
 ]
 
 
-def delisted_frame() -> pd.DataFrame:
-    return pd.DataFrame([{"code": c, "name": n, "company": n, "sector": sec, "group": g,
-                          "last_date": pd.Timestamp(d), "reason": r} for c, n, sec, g, d, r in DELISTED])
+AUTO_FILE = "borsadan_cikanlar.csv"  # ayarlar/ altında; otomatik saptananlar
+
+
+def delisted_frame(data_dir: str | None = None) -> pd.DataFrame:
+    """Yerleşik liste + (varsa) otomatik saptanan çıkışlar."""
+    t = pd.DataFrame([{"code": c, "name": n, "company": n, "sector": sec, "group": g,
+                       "last_date": pd.Timestamp(d), "reason": r, "auto": False}
+                      for c, n, sec, g, d, r in DELISTED])
+    path = os.path.join(data_dir, "ayarlar", AUTO_FILE) if data_dir else None
+    if path and os.path.exists(path):
+        a = pd.read_csv(path, parse_dates=["last_date"]).assign(auto=True)
+        a = a[~a["code"].isin(t["code"])]
+        t = pd.concat([t, a[t.columns]], ignore_index=True)
+    return t
+
+
+def detect_delisted(prev: pd.DataFrame | None, new: pd.DataFrame, last_dates: dict, data_dir: str,
+                    today: pd.Timestamp) -> list[str]:
+    """Önceki BIST Tüm listesinde olup yenisinde olmayan hisseleri ``ayarlar/borsadan_cikanlar.csv``'ye
+    yazar; listeye geri dönenleri siler. Eklenen kodları döndürür."""
+    path = os.path.join(data_dir, "ayarlar", AUTO_FILE)
+    cols = ["code", "name", "company", "sector", "group", "last_date", "reason"]
+    old = pd.read_csv(path) if os.path.exists(path) else pd.DataFrame(columns=cols)
+    back = old["code"].isin(new["code"])
+    added = []
+    if prev is not None and len(prev):
+        gone = prev[~prev["code"].isin(new["code"]) & ~prev["code"].isin(old["code"])
+                    & ~prev["code"].isin([d[0] for d in DELISTED])]
+        rows = []
+        for r in gone.itertuples():
+            ld = last_dates.get(r.code)
+            rows.append({"code": r.code, "name": getattr(r, "name", r.code), "company": getattr(r, "company", r.code),
+                         "sector": getattr(r, "sector", "Bilinmiyor"), "group": getattr(r, "group", "sanayi"),
+                         "last_date": (ld or today).strftime("%Y-%m-%d"),
+                         "reason": f"BIST Tüm listesinden çıktı (otomatik saptandı {today.date()})"})
+            added.append(r.code)
+        old = pd.concat([old[~back], pd.DataFrame(rows, columns=cols)], ignore_index=True)
+    else:
+        old = old[~back]
+    if added or back.any():
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        old[cols].to_csv(path, index=False)
+    return added
 
 
 def rebalance_dates(index: pd.DatetimeIndex, start: str | pd.Timestamp) -> list[pd.Timestamp]:
@@ -94,7 +136,7 @@ def select_at(vol: pd.DataFrame, mc: pd.DataFrame, r: pd.Timestamp, size: int, p
 
 def estimate_membership(daily: dict[str, pd.DataFrame], current: list[str], start: str,
                         size: int = 100, lookback: int = 126, min_history: int = 250,
-                        pool: int = 200) -> pd.DataFrame:
+                        pool: int = 200, data_dir: str | None = None) -> pd.DataFrame:
     """Uzun tablo: (tarih, kod, kaynak). tarih = çeyrek başı, kaynak = 'tahmin' veya 'resmi'."""
     vol, mc = _frames(daily)
     if vol.empty:
@@ -102,7 +144,8 @@ def estimate_membership(daily: dict[str, pd.DataFrame], current: list[str], star
     dates = rebalance_dates(vol.index, start)
     rows = []
     hist_count = vol.notna().cumsum()
-    dead = dict(zip(delisted_frame()["code"], delisted_frame()["last_date"]))
+    dl = delisted_frame(data_dir)
+    dead = dict(zip(dl["code"], dl["last_date"]))
     for k, r in enumerate(dates):
         last_q = k == len(dates) - 1
         if last_q and current:

@@ -52,7 +52,7 @@ def health_line(ctx, update_info: dict | None, today: pd.Timestamp | None = None
     errors = len((update_info or {}).get("errors", {}))
     n_warn = len(ctx.warnings) + (1 if errors else 0)
     rate_last = rates.rate_table(ctx.settings.data_dir).index.max()
-    ppk_w = rates.ppk_warning(today, ctx.settings.data_dir)
+    ppk_w = rates.ppk_warning(today, ctx.settings.data_dir, rates.confirmed_date(ctx.settings.data_dir))
     nxt = rates.next_ppk(today, ctx.settings.data_dir)
     xc = getattr(ctx, "crosscheck", None)
     if xc is not None and len(xc):
@@ -90,6 +90,8 @@ def build_markdown(ctx, scan: dict, bt, papers: list, update_info: dict | None, 
         "",
     ]
     lines += [health_line(ctx, update_info), ""]
+    if getattr(ctx, "auto_notes", None):
+        lines += ["**Bugün otomatik güncellenenler:** " + " ".join(ctx.auto_notes), ""]
     regime = ("**UYGUN** — XU100 200 günlük ortalamanın üstünde" if scan["regime_ok"]
               else "**UYGUN DEĞİL** — XU100 200 günlük ortalamanın altında; yeni sinyal üretilmez")
     lines += [f"**Piyasa rejimi:** {regime}", ""]
@@ -176,6 +178,11 @@ def build_markdown(ctx, scan: dict, bt, papers: list, update_info: dict | None, 
     if update_info and update_info.get("errors"):
         warns.insert(0, "Veri alınamayan hisseler: " + ", ".join(sorted(update_info["errors"])))
     lines += ["## Veri uyarıları", ""] + ([f"- {w}" for w in warns] if warns else ["Yok."]) + [""]
+    fr = getattr(ctx, "freshness", None)
+    if fr is not None and len(fr):
+        lines += ["## Veri güncelliği", "", md_table(fr.rename(columns={"veri": "Veri", "son": "Son", "durum": "Durum"})), "",
+                  "_Tüm veriler kullanıcı müdahalesi olmadan otomatik güncellenir; güncel olmayan veri hesaplamaya "
+                  "girerse yukarıdaki uyarılarda belirtilir._", ""]
     if repo_url:
         lines += [f"Excel raporları: [raporlar klasörü]({repo_url}/tree/otomatik-rapor/raporlar) · "
                   f"Geçmiş günler: [gecmis klasörü]({repo_url}/tree/otomatik-rapor/gecmis)", ""]
@@ -186,9 +193,31 @@ def run(data_dir: str, out_dir: str, update: bool = True, keep_days: int = 20, r
     from bist import load_settings, paper, pipeline
     from bist.data.update import update_all
 
+    from bist import auto
+    from bist.data import status
+
     s = load_settings(data_dir)
-    info = update_all(s, log=log) if update else None
+    now = pd.Timestamp(datetime.now(TR).replace(tzinfo=None))
+    info, price, notes = None, None, []
+    if update:
+        info = update_all(s, log=log)
+        price = auto.ensure_fresh_prices(s, now, log=log)
+        try:
+            notes = auto.refresh_external(s, now, log=log)
+        except Exception as exc:  # otomatik güncelleme hatası raporu durdurmasın
+            log(f"Otomatik güncelleme hatası: {exc}")
+        dc = status.load(s.data_dir).get("borsadan_cikis", {})
+        if dc.get("tarih") == str(now.date()) and dc.get("eklenen"):
+            notes.append("BIST Tüm listesinden çıkan hisseler borsadan çıkış olarak kaydedildi: "
+                         + ", ".join(dc["eklenen"]) + ".")
     ctx = pipeline.build_context(s, log=log)
+    ctx.warnings += auto.warnings(s, now)
+    if price and not price.get("guncel"):
+        ctx.warnings.insert(0, f"Kaynakta {price['beklenen']} işlem gününün verisi yok; hesaplamalar {price['son']} "
+                               f"verisiyle yapıldı ({price['deneme']} kez beklenip yeniden denendi; resmî tatil veya "
+                               "kaynak gecikmesi olabilir).")
+    ctx.auto_notes = notes
+    ctx.freshness = auto.freshness_table(ctx, info, price)
     xcheck = None
     if update:
         from bist.data import crosscheck

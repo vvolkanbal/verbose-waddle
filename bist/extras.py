@@ -16,9 +16,10 @@ büyümeye dayanır; oynaktır.
 Σ (pay × iştirak piyasa değeri). Halka açık olmayan iştirakler ve holdingin kendi net
 nakdi/borcu dahil değildir; bu yüzden yayımlanan NAD iskontolarından farklıdır. Pay
 oranları aşağıdaki tablodan gelir ve geçmiş için sabit varsayılır (pay değişiklikleri
-geçmiş iskonto serisini bozabilir). Güncel payları ``ayarlar/holding_paylari.csv``
-dosyasıyla düzeltebilir veya yeni holding ekleyebilirsiniz
-(sütunlar: ``holding,istirak,pay``; pay yüzde, ör. ``KCHOL,YKBNK,61.2``).
+geçmiş iskonto serisini bozabilir). Paylar haftada bir iştiraklerin ortaklık yapısından
+(İş Yatırım şirket kartı) otomatik doğrulanır; değişen pay ``ayarlar/holding_paylari_oto.csv``
+dosyasına yazılır (``refresh_stakes``). İsteyen ``ayarlar/holding_paylari.csv`` ile elle
+düzeltebilir (sütunlar: ``holding,istirak,pay``); elle verilen pay önceliklidir.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ import pandas as pd
 
 # (holding, iştirak, holdingin etkin payı %, kaynak, doğrulandı mı)
 HOLDING_STAKES = [
-    ("SAHOL", "AKBNK", 41.0, "Sabancı Holding yatırımcı sunumu, Temmuz 2026", True),
+    ("SAHOL", "AKBNK", 40.75, "İş Yatırım ortaklık yapısı, 2026-12", True),
     ("SAHOL", "ENJSA", 40.0, "Sabancı Holding yatırımcı sunumu, Temmuz 2026", True),
     ("SAHOL", "CIMSA", 54.54, "Sabancı Holding analist notu, Ocak 2025 (2026 sunumlarında ~%55)", True),
     ("SAHOL", "AKCNS", 39.72, "Sabancı Holding analist notu, Ocak 2025 (2026 sunumlarında ~%40)", True),
@@ -38,9 +39,9 @@ HOLDING_STAKES = [
     ("SAHOL", "AKGRT", 36.0, "Sabancı Holding analist notu, Ocak 2025", True),
     ("SAHOL", "KORDS", 71.11, "Sabancı Holding analist notu, Ocak 2025", True),
     ("KCHOL", "TUPRS", 42.1, "Aracı kurum raporu, 2024 (etkin pay)", True),
-    ("KCHOL", "FROTO", 38.7, "Aracı kurum raporu, 2024; Koç 2023 sunumu %39", True),
+    ("KCHOL", "FROTO", 39.32, "İş Yatırım ortaklık yapısı, 2026-12", True),
     ("KCHOL", "TOASO", 37.6, "Aracı kurum raporu, 2024", True),
-    ("KCHOL", "ARCLK", 48.53, "KAP, Koç Holding bağlı ortaklıklar tablosu (doğrudan pay; tablo tarihi doğrulanamadı)", False),
+    ("KCHOL", "ARCLK", 48.53, "İş Yatırım ortaklık yapısı, 2026-12 (doğrudan pay)", True),
     ("KCHOL", "YKBNK", 61.17, "Yapı Kredi ortaklık yapısı sayfası: Koç Holding %20,22 + Koç Finansal Hizmetler", True),
 ]
 
@@ -88,17 +89,83 @@ def peg(pe: pd.Series, growth_usd: pd.Series, min_growth: float = 0.05) -> pd.Se
 
 # ------------------------------------------------------------------ holding iskontosu
 def stake_table(data_dir: str | None = None) -> pd.DataFrame:
+    """Pay tablosu. Öncelik: kullanıcı dosyası > otomatik güncelleme dosyası > yerleşik tablo."""
     t = pd.DataFrame([{"holding": h, "istirak": c, "pay": p, "kaynak": k, "dogrulandi": v}
                       for h, c, p, k, v in HOLDING_STAKES])
-    path = os.path.join(data_dir, "ayarlar", "holding_paylari.csv") if data_dir else None
-    if path and os.path.exists(path):
+    for name, label in (("holding_paylari_oto.csv", None), ("holding_paylari.csv", "ayarlar/holding_paylari.csv")):
+        path = os.path.join(data_dir, "ayarlar", name) if data_dir else None
+        if not (path and os.path.exists(path)):
+            continue
         extra = pd.read_csv(path)
-        extra = extra.assign(kaynak="ayarlar/holding_paylari.csv", dogrulandi=True)
+        if label or "kaynak" not in extra:
+            extra = extra.assign(kaynak=label or name)
+        extra = extra.assign(dogrulandi=True)
         key = set(zip(extra["holding"], extra["istirak"]))
         t = t[[(h, c) not in key for h, c in zip(t["holding"], t["istirak"])]]
         t = pd.concat([t, extra[["holding", "istirak", "pay", "kaynak", "dogrulandi"]]], ignore_index=True)
-        t = t[t["pay"] > 0]
+    t = t[t["pay"] > 0]
     return t.reset_index(drop=True)
+
+
+# Ortaklık yapısında holdingin adı ve aracı şirketler (aracının payı × holdingin aracıdaki etkin payı)
+HOLDER_NAMES = {"SAHOL": ("Hacı Ömer Sabancı Holding",), "KCHOL": ("Koç Holding Anonim",)}
+VIA = {"KCHOL": {"Koç Finansal Hizmetler": 1.0,  # Koç Grubu'nun tamamına sahip olduğu ara şirket
+                 "Enerji Yatırımları": 0.8276}}  # Koç'un etkin payı (TUPRS etkin %42,1 ile ayarlı)
+CARD_URL = "https://www.isyatirim.com.tr/tr-tr/analiz/hisse/Sayfalar/sirket-karti.aspx?hisse={code}"
+
+
+def parse_shareholders(page: str) -> list[tuple[str, float]]:
+    import re
+    m = re.search(r"var OrtaklikYapisidata = (\[.*?\]);", page)
+    return [(n, float(y)) for n, y in re.findall(r"name: '([^']*)',y: ([\d.]+)", m.group(1))] if m else []
+
+
+def implied_stake(holding: str, rows: list[tuple[str, float]]) -> float | None:
+    names, via = HOLDER_NAMES.get(holding, ()), VIA.get(holding, {})
+    total, found = 0.0, False
+    for n, y in rows:
+        if any(n.startswith(h) for h in names):
+            total, found = total + y, True
+        for v, w in via.items():
+            if n.startswith(v):
+                total, found = total + y * w, True
+    return round(total, 2) if found else None
+
+
+def refresh_stakes(data_dir: str, fetcher=None, today: pd.Timestamp | None = None, tol: float = 0.25) -> dict:
+    """İştiraklerin ortaklık yapısından holding paylarını doğrular; değişeni otomatik günceller."""
+    from bist.data.http import Fetcher
+
+    today = pd.Timestamp(today or pd.Timestamp.today()).normalize()
+    fetcher = fetcher or Fetcher(pause_sec=0.5, retries=2, timeout=30)
+    cur = stake_table(data_dir)
+    path = os.path.join(data_dir, "ayarlar", "holding_paylari_oto.csv")
+    auto = pd.read_csv(path) if os.path.exists(path) else pd.DataFrame(columns=["holding", "istirak", "pay", "kaynak"])
+    changes, unverifiable, failed, ok = [], [], [], 0
+    for r in cur.itertuples():
+        if r.kaynak == "ayarlar/holding_paylari.csv":
+            continue  # kullanıcının elle verdiği pay korunur
+        try:
+            rows = parse_shareholders(fetcher.get(CARD_URL.format(code=r.istirak)).text)
+        except Exception:
+            failed.append(r.istirak)
+            continue
+        new = implied_stake(r.holding, rows)
+        if new is None:
+            unverifiable.append(r.istirak)
+            continue
+        ok += 1
+        if abs(new - r.pay) > tol:
+            changes.append(f"{r.holding}/{r.istirak} %{r.pay:g} → %{new:g}")
+            auto = auto[~((auto["holding"] == r.holding) & (auto["istirak"] == r.istirak))]
+            auto = pd.concat([auto, pd.DataFrame([{"holding": r.holding, "istirak": r.istirak, "pay": new,
+                              "kaynak": f"İş Yatırım ortaklık yapısı, otomatik {today.date()}"}])], ignore_index=True)
+    if changes:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        auto.to_csv(path, index=False)
+    return {"son_deneme": str(today.date()), "basarili": ok > 0,
+            **({"son_basarili": str(today.date())} if ok else {}),
+            "dogrulanan": ok, "degisen": changes, "dogrulanamayan": unverifiable, "alinamayan": failed}
 
 
 def holding_discount(mcap: dict[str, pd.Series], stakes: pd.DataFrame) -> dict[str, pd.Series]:

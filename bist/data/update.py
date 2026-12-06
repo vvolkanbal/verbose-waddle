@@ -13,7 +13,7 @@ from bist.data.http import Fetcher
 from bist.data.store import Store
 
 
-def update_universe(store: Store, fetcher: Fetcher, log=print) -> pd.DataFrame:
+def update_universe(store: Store, fetcher: Fetcher, log=print, data_dir: str | None = None) -> pd.DataFrame:
     members = universe.fetch_index_members(fetcher)
     try:
         sectors = universe.fetch_sectors(fetcher)
@@ -26,6 +26,18 @@ def update_universe(store: Store, fetcher: Fetcher, log=print) -> pd.DataFrame:
     store.save_universe(uni)
     broad = universe.build_universe(members, sectors, index_code="XUTUM")
     if len(broad) >= 300:
+        prev = store.broad_universe()
+        if data_dir and prev is not None:
+            last = {}
+            for c in set(prev["code"]) - set(broad["code"]):
+                d = store.daily(c)
+                last[c] = d.index.max() if d is not None and len(d) else None
+            added = membership.detect_delisted(prev, broad, last, data_dir, pd.Timestamp.today().normalize())
+            if added:
+                log(f"  BIST Tüm listesinden çıkan hisseler (borsadan çıkış olarak kaydedildi): {', '.join(added)}")
+                from bist.data import status
+                status.save(data_dir, "borsadan_cikis", {"tarih": str(pd.Timestamp.today().date()), "eklenen": added})
+            broad = pd.concat([broad, prev[prev["code"].isin(added)]], ignore_index=True)  # geçmiş için tutulur
         store.save_broad_universe(broad)
     else:
         log(f"  Uyarı: BIST Tüm listesi eksik geldi ({len(broad)} hisse); geniş evren güncellenmedi.")
@@ -47,9 +59,9 @@ def adjustment_changed(old: pd.DataFrame, new: pd.DataFrame, tol: float = 1e-3) 
     return bool(((diff > tol * a[ok]) & (diff > 2e-4)).any())
 
 
-def update_daily(store: Store, fetcher: Fetcher, code: str, settings: Settings) -> int:
-    """Günlük veriyi günceller; eklenen satır sayısını döndürür."""
-    old = store.daily(code)
+def update_daily(store: Store, fetcher: Fetcher, code: str, settings: Settings, full: bool = False) -> int:
+    """Günlük veriyi günceller; eklenen satır sayısını döndürür. full=True: tüm geçmiş yeniden indirilir."""
+    old = None if full else store.daily(code)
     if old is not None and not old.empty:
         start = old.index.max() - timedelta(days=10)
     else:
@@ -110,14 +122,15 @@ def update_all(settings: Settings, statements: bool = True, codes: list[str] | N
     fetcher = Fetcher(pause_sec=settings.request_pause_sec)
     t0 = time.time()
     log("Evren güncelleniyor (Borsa İstanbul bileşen listesi)...")
-    uni = update_universe(store, fetcher, log)
+    uni = update_universe(store, fetcher, log, settings.data_dir)
     errors: dict[str, str] = {}
     explicit = codes is not None
     codes = codes or uni["code"].tolist()
     broad = store.broad_universe()
-    delisted = set(membership.delisted_frame()["code"])
+    dl = membership.delisted_frame(settings.data_dir)
+    delisted = set(dl.loc[~dl["auto"], "code"])  # yalnız yerleşik listedekiler donuk; otomatik saptananlar izlenir
     if broad is not None:
-        broad = pd.concat([broad, membership.delisted_frame()[["code", "name", "group", "company", "sector"]]],
+        broad = pd.concat([broad, dl[["code", "name", "group", "company", "sector"]]],
                           ignore_index=True).drop_duplicates("code")
     if not explicit and settings.universe_mode == "zamaninda" and broad is not None:
         extra = sorted(set(broad["code"]) - set(codes))
@@ -154,6 +167,41 @@ def update_all(settings: Settings, statements: bool = True, codes: list[str] | N
             errors[code] = str(exc)
         if i % 10 == 0 or i == len(codes):
             log(f"  {i}/{len(codes)} tamam ({time.time() - t0:.0f} sn)")
+    stale = refresh_stale(store, fetcher, codes, settings, errors, delisted, log)
     if errors:
         log(f"  {len(errors)} hissede hata: " + ", ".join(sorted(errors)))
-    return {"universe": uni, "errors": errors, "seconds": time.time() - t0}
+    return {"universe": uni, "errors": errors, "stale": stale, "seconds": time.time() - t0}
+
+
+def refresh_stale(store: Store, fetcher: Fetcher, codes: list[str], settings: Settings, errors: dict,
+                  frozen: set, log=print) -> dict:
+    """Piyasanın son gününden geride kalan hisseleri tüm geçmişiyle yeniden indirir.
+
+    Hâlâ geride kalanları {kod: son tarih} olarak döndürür (işlem durdurma, kaynak hatası vb.).
+    """
+    last = {}
+    for c in codes:
+        d = store.daily(c)
+        if d is not None and len(d):
+            last[c] = d.index.max()
+    if not last:
+        return {}
+    market = max(last.values())
+    # yalnız yakın zamanda geride kalanlar: yıllar önce işlem görmeyi bırakmışlar her gün yeniden indirilmez
+    behind = [c for c, d in last.items() if market - pd.Timedelta(days=30) <= d < market and c not in frozen]
+    behind += [c for c in codes if c not in last and c not in frozen]
+    if not behind:
+        return {}
+    log(f"  {len(behind)} hissenin verisi {market.date()} tarihinden geride; yeniden indiriliyor...")
+    still = {}
+    for c in behind:
+        try:
+            update_daily(store, fetcher, c, settings, full=True)
+            errors.pop(c, None)
+        except Exception as exc:
+            errors[c] = str(exc)
+        d = store.daily(c)
+        ld = d.index.max() if d is not None and len(d) else None
+        if ld is None or ld < market:
+            still[c] = None if ld is None else str(ld.date())
+    return still

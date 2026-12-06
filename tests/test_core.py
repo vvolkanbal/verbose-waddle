@@ -648,3 +648,73 @@ def test_health_line_status():
     assert "DİKKAT" in h and "PPK kararı eksik" in h
     h = otomatik.health_line(ctx, None, today=pd.Timestamp("2026-12-18"))
     assert "SORUN" in h  # 6 iş günü eski veri
+
+
+# ------------------------------------------------------------------ otomatik güncellemeler (0.17.0)
+def test_tcmb_parse_and_validate():
+    from bist import rates
+    from bist.data import tcmb
+    known = rates.rate_table()
+    k = known[known.index >= "2018-07-01"]
+    rows = "".join(f"<tr><td>{(d + pd.Timedelta(days=1)).strftime('%d.%m.%y')}</td><td>-</td>"
+                   f"<td>{str(r).replace('.', ',')}</td></tr>" for d, r in k.items())
+    page = f"<table><tr><th>Tarih</th><th>Borç Alma</th><th>Borç Verme</th></tr>{rows}" \
+           "<tr><td>11.12.26</td><td>-</td><td>35,00</td></tr></table>"
+    parsed = tcmb.parse_rate_table(page)
+    ok, msg = tcmb.validate(parsed, known)
+    assert ok, msg
+    new = tcmb.new_decisions(parsed, known)
+    assert list(new.index) == [pd.Timestamp("2026-12-11")] and new.iloc[0] == 35.0
+    bad = tcmb.parse_rate_table(page.replace("35,00", "x").replace(",", "9"))
+    assert not tcmb.validate(bad, known)[0]  # biçim bozulursa veri kullanılmaz
+
+
+def test_tcmb_refresh_writes_and_confirms(tmp_path):
+    from bist import rates
+    from bist.data import tcmb
+    k = rates.rate_table()
+    k = k[k.index >= "2018-07-01"]
+    page = "<table>" + "".join(f"<tr><td>{d.strftime('%d.%m.%Y')}</td><td>{r}</td></tr>" for d, r in k.items()) \
+           + "<tr><td>10.12.2026</td><td>35</td></tr></table>"
+
+    class F:
+        def get(self, url):
+            return type("R", (), {"text": page})()
+    st = tcmb.refresh(str(tmp_path), fetcher=F(), today=pd.Timestamp("2026-12-11"))
+    assert st["basarili"] and st["yeni_karar"] == 1
+    assert rates.rate_table(str(tmp_path)).iloc[-1] == 35.0
+    assert rates.ppk_warning(pd.Timestamp("2026-12-11"), str(tmp_path)) is None
+
+
+def test_ppk_confirmed_without_change(tmp_path):
+    from bist import rates
+    # faiz değişmedi: tabloya satır yok ama toplantıdan sonra TCMB'den teyit edildi -> uyarı yok
+    assert rates.ppk_warning(pd.Timestamp("2026-12-12"), str(tmp_path)) is not None
+    assert rates.ppk_warning(pd.Timestamp("2026-12-12"), str(tmp_path), pd.Timestamp("2026-12-11")) is None
+
+
+def test_expected_session():
+    from bist import auto
+    assert auto.expected_session(pd.Timestamp("2026-12-08 05:50")) == pd.Timestamp("2026-12-07")  # Salı -> Pazartesi
+    assert auto.expected_session(pd.Timestamp("2026-12-07 05:50")) == pd.Timestamp("2026-12-04")  # Pazartesi -> Cuma
+    assert auto.expected_session(pd.Timestamp("2026-10-30 05:50")) == pd.Timestamp("2026-10-28")  # 29 Ekim tatil
+
+
+def test_implied_stake_and_delisted_detection(tmp_path):
+    from bist import extras
+    from bist.data import membership
+    rows = [("Diğer", 34.65), ("Koç Finansal Hizmetler Aş", 40.95), ("Koç Holding Anonim Şirketi", 20.22)]
+    assert extras.implied_stake("KCHOL", rows) == pytest.approx(61.17)
+    assert extras.implied_stake("SAHOL", rows) is None
+    page = "var OrtaklikYapisidata = [{name: 'Diğer',y: 35.18},{name: 'Koç Holding Anonim Şirketi',y: 39.32}];"
+    assert extras.parse_shareholders(page)[1] == ("Koç Holding Anonim Şirketi", 39.32)
+    prev = pd.DataFrame({"code": ["A", "B", "SODA"], "name": ["A", "B", "S"], "company": ["A", "B", "S"],
+                         "sector": ["x"] * 3, "group": ["sanayi"] * 3})
+    new = prev[prev["code"] == "A"]
+    added = membership.detect_delisted(prev, new, {"B": pd.Timestamp("2026-12-01")}, str(tmp_path),
+                                       pd.Timestamp("2026-12-07"))
+    assert added == ["B"]  # SODA zaten yerleşik listede
+    dl = membership.delisted_frame(str(tmp_path))
+    assert dl.loc[dl["code"] == "B", "last_date"].iloc[0] == pd.Timestamp("2026-12-01") and dl["auto"].sum() == 1
+    membership.detect_delisted(new, prev, {}, str(tmp_path), pd.Timestamp("2026-12-08"))  # listeye geri döndü
+    assert membership.delisted_frame(str(tmp_path))["auto"].sum() == 0

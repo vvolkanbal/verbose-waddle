@@ -8,9 +8,9 @@ Kaynak: TCMB Para Politikası Kurulu karar duyuruları. Haziran 2018 öncesinde 
 fiilî fonlamayı politika faizinden değil geç likidite penceresinden yaptığı için
 o dönemde yaklaşık ağırlıklı ortalama fonlama maliyeti kullanılmıştır.
 
-Yeni kararlar veri klasöründeki ``ayarlar/faiz.csv`` dosyasına eklenebilir
-(sütunlar: ``tarih,faiz``; ör. ``2026-12-10,35``). Dosyadaki satırlar bu
-tablodakilerle birleştirilir; aynı tarihte dosya geçerlidir.
+Yeni kararlar her gün TCMB'den otomatik alınır ve veri klasöründeki ``ayarlar/faiz.csv``
+dosyasına yazılır (``bist/data/tcmb.py``). Dosyaya elle de satır eklenebilir (sütunlar:
+``tarih,faiz``). Dosyadaki satırlar bu tablodakilerle birleştirilir; aynı tarihte dosya geçerlidir.
 """
 
 from __future__ import annotations
@@ -127,23 +127,44 @@ def next_ppk(today: pd.Timestamp, data_dir: str | None = None) -> pd.Timestamp |
     return d[0] if len(d) else None
 
 
-def ppk_warning(today: pd.Timestamp, data_dir: str | None = None) -> str | None:
+def confirmed_date(data_dir: str | None) -> pd.Timestamp | None:
+    """Faiz tablosunun TCMB'den en son başarıyla teyit edildiği gün (otomatik durum kaydından)."""
+    if not data_dir:
+        return None
+    from bist.data import status
+    d = status.load(data_dir).get("faiz", {}).get("son_basarili")
+    return pd.Timestamp(d) if d else None
+
+
+def rate_warning(today: pd.Timestamp, last_data: pd.Timestamp, data_dir: str | None = None) -> str | None:
+    conf = confirmed_date(data_dir)
+    w = ppk_warning(today, data_dir, conf)
+    if w or (conf is not None and (pd.Timestamp(today) - conf).days <= 10):
+        return w
+    return stale_warning(last_data, data_dir)
+
+
+def ppk_warning(today: pd.Timestamp, data_dir: str | None = None,
+                confirmed: pd.Timestamp | None = None) -> str | None:
     """Son PPK toplantısının kararı faiz tablosunda yoksa uyarı.
 
-    Faiz değişmediyse de ``ayarlar/faiz.csv``'ye aynı faizle satır eklenmesi beklenir; böylece
-    tablonun güncel olduğu anlaşılır. Takvim listesi biterse yeni tarihlerin eklenmesi istenir.
+    ``confirmed``: faiz tablosunun TCMB'den en son otomatik teyit edildiği gün. Toplantıdan sonra
+    teyit edilmişse (faiz değişmemiş olsa bile) tablo günceldir. Teyit yoksa toplantının ertesi
+    günü karar tabloda aranır. Takvim listesi biterse ve otomatik teyit de yoksa uyarı verilir.
     """
     today = pd.Timestamp(today).normalize()
     dates = ppk_dates(data_dir)
     past = dates[dates < today]  # karar 14:00'te açıklanır; ertesi gün beklenir
     last_entry = rate_table(data_dir).index.max()
-    if len(past) and past[-1] > last_entry:
-        return (f"{past[-1].date()} PPK kararı faiz tablosuna işlenmemiş (son kayıt {last_entry.date()}). Kararı "
-                f"ayarlar/faiz.csv dosyasına 'tarih,faiz' satırı olarak ekleyin (faiz değişmediyse de); aksi halde "
-                f"nakit getirisi eski faizle hesaplanır.")
-    if len(dates) and today > dates[-1] + pd.Timedelta(days=30):
-        return (f"PPK takvimi {dates[-1].date()} tarihinde bitiyor. Yeni toplantı tarihlerini ayarlar/ppk.csv "
-                "dosyasına ekleyin; aksi halde faiz kararı uyarısı verilemez.")
+    conf = pd.Timestamp(confirmed).normalize() if confirmed is not None else None
+    if len(past) and past[-1] > last_entry and not (conf is not None and conf > past[-1]):
+        return (f"{past[-1].date()} PPK kararı faiz tablosuna işlenemedi (son kayıt {last_entry.date()}; TCMB'den "
+                f"otomatik alma başarısız). Nakit getirisi son bilinen faizle hesaplanıyor; program her gün "
+                f"yeniden deniyor.")
+    recent_conf = conf is not None and (today - conf).days <= 10
+    if len(dates) and today > dates[-1] + pd.Timedelta(days=30) and not recent_conf:
+        return (f"PPK takvimi {dates[-1].date()} tarihinde bitiyor ve faiz TCMB'den otomatik teyit edilemiyor; "
+                "faiz kararları kaçırılabilir.")
     return None
 
 

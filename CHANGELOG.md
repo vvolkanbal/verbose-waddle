@@ -78,8 +78,23 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 | 0.14.0 | 3 | 4 | 2 | 3 | 4 | 2 | 3 |
 | 0.15.0 | 4 | 4 | 2 | 3 | 4 | 2 | 3 |
 | 0.16.0 | 4 | 4 | 2 | 3 | 4 | 2 | 4 |
+| 0.17.0 | 4 | 4 | 2 | 3 | 4 | 2 | 4 |
 
 ## Sürümler
+
+### 0.17.0 — Kullanıcıdan bağımsız otomatik güncellemeler (2026-12-06)
+**Eklenenler**
+- Politika faizi TCMB'den her gün otomatik alınır (`bist/data/tcmb.py`). Okunan tablo, bilinen 2018+ kararların en az %90'ıyla (±3 gün) tutmazsa kullanılmaz ve uyarı verilir. Toplantıdan sonra teyit edilen faiz, değişmemiş olsa da güncel sayılır; elle satır eklemek gerekmez.
+- Holding iştirak payları haftada bir iştiraklerin ortaklık yapısından (İş Yatırım şirket kartı) doğrulanır; değişen pay otomatik güncellenir (`ayarlar/holding_paylari_oto.csv`). Dolaylı paylar için aracı şirket katsayıları kullanılır (Koç Finansal Hizmetler, Enerji Yatırımları).
+- Borsadan çıkışların otomatik saptanması: BIST Tüm listesinden düşen hisse, son işlem günüyle `ayarlar/borsadan_cikanlar.csv`'ye yazılır ve zamanında evrende kullanılır; listeye dönerse silinir.
+- Fiyat güncelliği: piyasa verisi beklenen işlem gününden geride ise 10 dk arayla iki kez beklenip yeniden indirilir; son 30 günde geride kalan hisseler tüm geçmişleriyle yeniden indirilir.
+- Raporda 'Bugün otomatik güncellenenler' satırı ve 'Veri güncelliği' tablosu (fiyat, mali tablo, faiz, holding payları, ikinci kaynak, borsadan çıkanlar).
+**Düzeltmeler**
+- Eski fiyat uyarısı artık 7 gün değil, hesaplama gününden geride kalan her hisse için ve tarihleriyle verilir.
+- Yerleşik holding payları ortaklık yapısıyla güncellendi: AKBNK %40,75, FROTO %39,32; ARCLK %48,53 doğrulandı.
+**Bulgular**
+- İlk otomatik pay doğrulaması: 12 payın 10'u ortaklık yapısından doğrulandı. AKCNS ve BRSAN'da Sabancı'nın payı ortak girişim üzerinden olduğu için otomatik doğrulanamıyor; yerleşik değer kullanılıyor.
+- TCMB okuyucusu geliştirme ortamından sınanamadı (erişim kapalı); yapısı bilinen kararlarla doğrulanmadan veri kullanılmayacak biçimde yazıldı. İlk günlük çalışmanın 'Veri güncelliği' tablosu sonucu gösterecek.
 
 ### 0.16.0 — Sağlık satırı, grafikler ve PPK uyarısı (2026-12-06)
 **Eklenenler**

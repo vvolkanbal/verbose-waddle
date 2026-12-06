@@ -72,7 +72,7 @@ def build_context(s: Settings, log=print) -> Context:
     member = None
     if mem is not None and not mem.empty:
         broad = store.broad_universe()
-        dl = membership_mod.delisted_frame()[["code", "name", "group", "company", "sector"]]
+        dl = membership_mod.delisted_frame(s.data_dir)[["code", "name", "group", "company", "sector"]]
         broad = dl if broad is None else pd.concat([broad, dl], ignore_index=True).drop_duplicates("code")
         extra = sorted(set(mem["code"]) - set(uni["code"]))
         if broad is not None and extra:
@@ -122,8 +122,7 @@ def build_context(s: Settings, log=print) -> Context:
     warnings = data_quality({c: d for c, d in daily.items() if c in cur}, stm[stm["code"].isin(cur)] if not stm.empty else stm,
                             closes.index.max())
     cash_rate = rates.policy_rate(closes.index, s.data_dir)
-    w = (rates.ppk_warning(max(pd.Timestamp.today(), closes.index.max()), s.data_dir)
-         or rates.stale_warning(closes.index.max(), s.data_dir))
+    w = rates.rate_warning(max(pd.Timestamp.today(), closes.index.max()), closes.index.max(), s.data_dir)
     if w:
         warnings.append(w)
     recent = fixes[(fixes["kod"].isin(cur)) & (fixes["tarih"] > closes.index.max() - pd.Timedelta(days=365))]
@@ -139,9 +138,11 @@ def build_context(s: Settings, log=print) -> Context:
 def data_quality(daily: dict, stm: pd.DataFrame, last: pd.Timestamp) -> list[str]:
     """Basit veri kalite kontrolleri."""
     out = []
-    stale = [c for c, d in daily.items() if (last - d.index.max()).days > 7]
+    stale = {c: d.index.max() for c, d in daily.items() if len(d) and d.index.max() < last}
     if stale:
-        out.append(f"Güncel olmayan fiyat verisi: {', '.join(stale)}")
+        out.append(f"Hesaplamada {last.date()} tarihli olmayan (eski) fiyat kullanıldı: "
+                   + ", ".join(f"{c} ({v.date()})" for c, v in sorted(stale.items()))
+                   + ". Otomatik yeniden indirme denendi; kaynakta yeni veri yok (işlem durdurma olabilir).")
     for c, d in daily.items():
         r = d["close"].pct_change().abs()
         n = int((r > 0.25).sum())
