@@ -68,19 +68,43 @@ print("Ayarlar yüklendi.")
 '''
 
 UPDATE = '''
-#@title 3) Verileri güncelle
+#@title 3) Verileri güncelle (otomatik)
 #@markdown İlk çalıştırma verileri 2014'ten bugüne indirir: zamanında evrenle ~45 dk (575 hissenin fiyatı, ~250 hissenin bilançosu), güncel evrenle ~20 dk. Sonraki çalıştırmalar yalnız yeni günleri indirir (~5-15 dk).
+#@markdown Fiyatlar ve bilançolarla birlikte politika faizi (TCMB), holding payları (haftalık) ve borsadan çıkan hisseler de kendiliğinden güncellenir. Fiyat verisi beklenen işlem gününden geride ise bir kez beklenip yeniden indirilir.
+from datetime import datetime, timedelta, timezone
+import pandas as pd
+from bist import auto
 from bist.data.update import update_all
+simdi = pd.Timestamp(datetime.now(timezone(timedelta(hours=3))).replace(tzinfo=None))
 guncelleme = update_all(ayar)
+fiyat_durumu = auto.ensure_fresh_prices(ayar, simdi, wait_sec=120, tries=1)
+for _not in auto.refresh_external(ayar, simdi):
+    print("Otomatik güncellendi:", _not)
 '''
 
 ANALYZE = '''
-#@title 4) Analiz ve backtest
+#@title 4) Analiz, backtest ve veri sağlığı
 import pandas as pd
-from bist import pipeline
+from IPython.display import display, Markdown
+from bist import auto, otomatik, pipeline
 ctx = pipeline.build_context(ayar)
+ctx.warnings += auto.warnings(ayar, simdi)
+try:
+    from bist.data import crosscheck
+    ctx.crosscheck, _uyari = crosscheck.run(ctx.daily, sorted(ctx.current_codes), ayar.path("gunluk", "ikinci_kaynak.csv"))
+    if _uyari:
+        ctx.warnings.append(_uyari)
+except Exception as _hata:
+    ctx.warnings.append(f"İkinci kaynak karşılaştırması yapılamadı: {_hata}")
+if fiyat_durumu and not fiyat_durumu.get("guncel"):
+    ctx.warnings.insert(0, f"Kaynakta {fiyat_durumu['beklenen']} verisi yok; hesaplamalar {fiyat_durumu['son']} verisiyle yapıldı.")
 bt = pipeline.run_backtest(ctx)
 tarama = pipeline.daily_scan(ctx, bt)
+display(Markdown(otomatik.health_line(ctx, guncelleme)))
+display(Markdown("**Veri güncelliği**"))
+display(auto.freshness_table(ctx, guncelleme, fiyat_durumu))
+if ctx.warnings:
+    display(Markdown("**Veri uyarıları**\\n\\n" + "\\n".join("- " + w for w in ctx.warnings)))
 print("Analiz tamam. Son işlem günü:", tarama["date"].date())
 '''
 
@@ -91,6 +115,8 @@ daily_cells = [
 Temel analize göre ucuz olan BIST 100 hisselerinde teknik al sinyali arar ve her stratejinin geçmiş başarısını gösterir.
 
 **Kullanım:** Menüden *Çalışma zamanı → Tümünü çalıştır*. İlk seferde Google Drive erişimine izin verin.
+
+**Otomatik rapor:** Program her işlem günü sabahı GitHub'da kendiliğinden çalışır; bu defteri çalıştırmanız gerekmez. Günlük rapor: [RAPOR.md](https://github.com/{REPO}/blob/otomatik-rapor/RAPOR.md) · tarihçe: [CHANGELOG.md](https://github.com/{REPO}/blob/{BRANCH}/CHANGELOG.md). Bu defter isteğe bağlı inceleme içindir ve Drive'daki ayrı bir veri klasörünü kullanır.
 
 **Uyarı:** Bu araç karar desteğidir, yatırım tavsiyesi değildir. Geçmiş performans gelecek getiriyi garanti etmez.
 '''),

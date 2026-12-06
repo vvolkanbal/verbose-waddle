@@ -44,6 +44,7 @@ Program her işlem günü sabahı kendiliğinden çalışır; hiçbir şey yapma
 1. Yukarıdaki bağlantıdan defteri açın ve Google hesabınızla giriş yapın.
 2. Menüden **Çalışma zamanı → Tümünü çalıştır**'ı seçin.
 3. Google Drive erişimi istendiğinde izin verin. Veriler ve raporlar Drive'daki `BIST_Analiz` klasöründe saklanır.
+4. 4. adımın başında sağlık satırı ve "Veri güncelliği" tablosu görünür; faiz, holding payları ve borsadan çıkışlar defterde de otomatik güncellenir.
 
 İlk çalıştırma verileri 2014'ten bugüne indirir: zamanında evrenle yaklaşık 45 dakika (575 hissenin fiyatı, yaklaşık 250 hissenin bilançosu), güncel evrenle 15-20 dakika. Sonraki çalıştırmalar yalnız yeni günleri ve yeni bilançoları indirir (5-15 dakika).
 
