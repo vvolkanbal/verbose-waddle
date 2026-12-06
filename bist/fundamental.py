@@ -134,21 +134,27 @@ def identity_check(statements_long: pd.DataFrame, tol: float = 0.005) -> pd.Data
 
 
 def seasonal_share(w: pd.DataFrame, before_year: int) -> np.ndarray:
-    """Her satır için yılbaşından beri gelirin yıllık gelire tipik oranı (mevsimsellik).
+    """Her satır için yılbaşından beri gelirin son on iki ay (TTM) gelirine tipik oranı.
 
-    Yalnız ``before_year`` öncesi yıllardan (yeniden düzenleme olmayan dönem) şirketin kendi
-    medyan oranı kullanılır; yoksa veya aykırıysa ay / 12. Oran 0,6–1,6 × (ay / 12) ile sınırlanır.
+    Yalnız ``before_year`` öncesi yıllardan (yeniden düzenleme olmayan dönem; TTM orada
+    YTD + önceki yıllık − önceki aynı dönem ile kesin bilinir) şirketin kendi medyan oranı
+    kullanılır; yoksa ay / 12. Oran 0,6–1,6 × (ay / 12) ile sınırlanır.
+
+    Not: 0.14.0'a kadar oran yıl sonu gelirine göre alınıyordu; bu, büyüyen (enflasyonlu)
+    şirketlerde TTM'yi sistematik olarak fazla tahmin ettiriyordu (2017–2021 sınamasında
+    gelirde medyan +%7). TTM'ye göre alınan oranda sapma ~%1.
     """
     codes = w.index.get_level_values("code")
     per = w.index.get_level_values("period").to_numpy()
     month, year = per % 100, per // 100
     base = month / 12.0
     rev = w["revenue"] if "revenue" in w else pd.Series(np.nan, index=w.index)
-    annual = rev.reindex(pd.MultiIndex.from_arrays([codes, year * 100 + 12])).to_numpy()
-    with np.errstate(divide="ignore", invalid="ignore"):
-        ratio = pd.Series(rev.to_numpy() / annual, index=w.index)
-    ok = (month != 12) & (year < before_year) & (rev.to_numpy() > 0) & (annual > 0)
-    hist = pd.DataFrame({"code": codes[ok], "month": month[ok], "r": ratio.to_numpy()[ok]})
+    cur = rev.to_numpy()
+    prev_annual = rev.reindex(pd.MultiIndex.from_arrays([codes, (year - 1) * 100 + 12])).to_numpy()
+    prev_same = rev.reindex(pd.MultiIndex.from_arrays([codes, per - 100])).to_numpy()
+    ttm = cur + prev_annual - prev_same
+    ok = (month != 12) & (year < before_year) & (cur > 0) & (ttm > 0)
+    hist = pd.DataFrame({"code": codes[ok], "month": month[ok], "r": cur[ok] / ttm[ok]})
     med = hist.groupby(["code", "month"])["r"].median()
     est = med.reindex(pd.MultiIndex.from_arrays([codes, month])).to_numpy()
     est = np.where(np.isfinite(est), est, base)

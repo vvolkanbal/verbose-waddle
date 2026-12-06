@@ -19,7 +19,7 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 | Alan | Seviye | Seviye adı | Gerekçe | Son değişim |
 |---|---|---|---|---|
 | Veri | 3 | Doğrulanmış | Fiyat ve net kâr bağımsız kaynaklarla doğrulandı; bilanço özdeşlikleri her çalıştırmada sınanıyor. | 0.10.1 |
-| Temel analiz | 3 | Doğrulanmış | Çarpanlara temettü verimi, PEG ve holding iskontosu eklendi; mali tablo geleceğe bakması giderildi. | 0.10.0 |
+| Temel analiz | 4 | İleri | TMS 29 geleceğe bakması giderildi, TTM hata payı ölçülüp sapması düzeltildi, bankalar için ROE'ye göre PD/DD eklendi. Sınır: net kâr TTM tahmini şirket bazında gürültülü. | 0.14.0 |
 | Teknik sinyal | 2 | İşlevsel | Düzeltilmiş evrende kırılımın endekse göre fazla getirisi sıfıra yakın; diğer stratejiler negatif. | 0.7.0 |
 | Backtest | 3 | Doğrulanmış | Stopaj, likidite sınırı ve piyasa etkisi eklendi; borsadan çıkan şirketlerin listesi eksik olduğu için 4 değil. | 0.13.0 |
 | Sağlamlık testleri | 4 | İleri | Yedi yöntem; aşırı uyum olasılığı ve çoklu denemeye göre düzeltilmiş Sharpe nakde göre ölçülüyor. | 0.12.0 |
@@ -37,8 +37,8 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 | Veri | Düzeltilmemiş kurumsal işlem sıçramaları otomatik yakalanıp düzeltiliyor | eksik |
 | Veri | İkinci kaynakla düzenli (haftalık) örneklem karşılaştırması | eksik |
 | Temel analiz | Mali tablo geleceğe bakması giderildi (TMS 29 yıllık satırları) | tamam |
-| Temel analiz | Son 12 ay tahmininin hata payı gerçek değeri bilinen yıllarda ölçüldü | eksik |
-| Temel analiz | Bankalarda özkaynak kârlılığına göre düzeltilmiş PD/DD | eksik |
+| Temel analiz | Son 12 ay tahmininin hata payı gerçek değeri bilinen yıllarda ölçüldü | tamam |
+| Temel analiz | Bankalarda özkaynak kârlılığına göre düzeltilmiş PD/DD | tamam |
 | Teknik sinyal | Sinyal, aynı hisse ve yılda rastgele girişten anlamlı iyi (Holm düzeltmeli p < 0,05) | eksik |
 | Teknik sinyal | Önceden kaydedilmiş ileriye dönük testte backtest ile uyumlu | zaman |
 | Backtest | Hayatta kalma yanlılığı: zamanında evren | tamam |
@@ -75,8 +75,21 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 | 0.11.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 | 0.12.0 | 3 | 3 | 2 | 3 | 4 | 2 | 3 |
 | 0.13.0 | 3 | 3 | 2 | 3 | 4 | 2 | 3 |
+| 0.14.0 | 3 | 4 | 2 | 3 | 4 | 2 | 3 |
 
 ## Sürümler
+
+### 0.14.0 — Son 12 ay tahmininin hatası ölçüldü; banka PD/DD'si (2026-12-06)
+**Eklenenler**
+- Bankalar için 'ROE'ye göre PD/DD sapması': her gün banka kesitinde log(PD/DD)–ROE doğrusundan sapma. Raporda ayrı tablo ve Excel sütunu; yalnız bilgi amaçlı, ucuzluk skoruna girmez.
+**Düzeltmeler**
+- Son 12 ay (TTM) tahmininde mevsimsel pay artık yıl sonu gelirine değil, gerçek TTM gelirine göre hesaplanıyor. Eski yöntem büyüyen şirketlerde TTM'yi sistematik olarak fazla tahmin ediyordu. Ucuz bayraklarının %0,34'ü değişti (Jaccard 0,985); kâğıt takip kuralları fiilen etkilenmedi.
+**Bulgular**
+- TTM tahmin hatası, gerçek TTM'nin bilindiği 2017–2021 ara dönemlerinde (gelirde 3.468, net kârda 3.633 gözlem) ölçüldü. Gelir: medyan hata eski yöntem %10,4 / basit ay÷12 %8,1 / yeni %6,8; medyan sapma +%7,0 / +%2,3 / +%1,1.
+- Net kâr tahmini şirket bazında çok gürültülü: medyan hata ~%40 (1. çeyrekte ~%60, 3. çeyrekte ~%24); işaret %14 oranında yanlış. Yöntem değişikliği bunu düzeltmiyor; kâr oynaklığından geliyor. Sonuç: özellikle 1. çeyrek verisiyle hesaplanan F/K'ya tek başına güvenilmemeli; ucuzluk skoru PD/DD ve diğer çarpanlarla birlikte bakıyor.
+- Banka PD/DD sapmasının sonraki 6 ay getirisiyle sıra korelasyonu ortalama 0,07 (ham PD/DD 0,01); örtüşme düzeltmeli t ≈ 0,8, yani anlamlı değil. 2023+ döneminde daha güçlü (0,19) ama örneklem küçük (ayda ~9 banka).
+**Yetenek seviyesi değişimi**
+- Temel analiz: 4 (İleri) — TMS 29 geleceğe bakması giderildi, TTM hata payı ölçülüp sapması düzeltildi, bankalar için ROE'ye göre PD/DD eklendi. Sınır: net kâr TTM tahmini şirket bazında gürültülü.
 
 ### 0.13.0 — Gerçekçi maliyetler ve borsadan çıkan şirketler (2026-12-06)
 **Eklenenler**

@@ -126,8 +126,10 @@ def holding_discount(mcap: dict[str, pd.Series], stakes: pd.DataFrame) -> dict[s
 
 
 def add_to_panel(panel: pd.DataFrame, daily: dict[str, pd.DataFrame], extra_mcap: dict[str, pd.Series],
-                 data_dir: str | None = None, hist_days: int = 756) -> pd.DataFrame:
-    """Panele temettü verimi, PEG, holding iskontosu ve iskontonun kendi geçmişindeki yerini ekler."""
+                 data_dir: str | None = None, hist_days: int = 756,
+                 banks: set[str] | None = None) -> pd.DataFrame:
+    """Panele temettü verimi, PEG, holding iskontosu ve iskontonun kendi geçmişindeki yerini,
+    bankalarda ROE'ye göre PD/DD sapmasını ekler."""
     p = panel.copy()
     dy = {c: dividend_yield(d) for c, d in daily.items()}
     p["div_yield"] = np.nan
@@ -149,6 +151,7 @@ def add_to_panel(panel: pd.DataFrame, daily: dict[str, pd.DataFrame], extra_mcap
         # iskontonun son ~3 yıldaki yüzdelik yeri (1 = en geniş iskonto, yani en ucuz)
         pct = s.rolling(hist_days, min_periods=250).rank(pct=True)
         p.loc[idx, "nav_discount_pct"] = pct.reindex(dates).to_numpy()
+    p["bank_pb_gap"] = bank_pb_gap(p, banks) if banks else np.nan
     return p
 
 
@@ -172,3 +175,25 @@ def _last_mcap(ctx, code):
     if d is None or "mcap" not in d or d["mcap"].dropna().empty:
         return None
     return float(d["mcap"].dropna().iloc[-1])
+
+
+# ------------------------------------------------------------ banka: ROE'ye göre PD/DD (0.14.0)
+def bank_pb_gap(panel: pd.DataFrame, banks: set[str], min_n: int = 6) -> pd.Series:
+    """Bankalarda o günkü kesitte log(PD/DD) = a + b × ROE doğrusu kurulur; artık değer
+    exp(artık) − 1 olarak döner. Negatif = ROE'sine göre beklenenden ucuz.
+
+    Yalnız bilgi amaçlıdır; ucuzluk skoruna ve sinyallere girmez.
+    """
+    out = pd.Series(np.nan, index=panel.index)
+    p = panel[panel["code"].isin(banks)]
+    ok = (p["pb"] > 0) & p["roe"].between(-0.5, 1.5)
+    p = p[ok]
+    for _, g in p.groupby("date"):
+        if len(g) < min_n:
+            continue
+        x, y = g["roe"].to_numpy(float), np.log(g["pb"].to_numpy(float))
+        if np.ptp(x) == 0:
+            continue
+        b, a = np.polyfit(x, y, 1)
+        out.loc[g.index] = np.exp(y - (a + b * x)) - 1
+    return out

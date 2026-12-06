@@ -41,8 +41,8 @@ LEVEL4_CRITERIA = {
     ],
     "temel": [
         ("Mali tablo geleceğe bakması giderildi (TMS 29 yıllık satırları)", "tamam"),
-        ("Son 12 ay tahmininin hata payı gerçek değeri bilinen yıllarda ölçüldü", "eksik"),
-        ("Bankalarda özkaynak kârlılığına göre düzeltilmiş PD/DD", "eksik"),
+        ("Son 12 ay tahmininin hata payı gerçek değeri bilinen yıllarda ölçüldü", "tamam"),
+        ("Bankalarda özkaynak kârlılığına göre düzeltilmiş PD/DD", "tamam"),
     ],
     "teknik": [
         ("Sinyal, aynı hisse ve yılda rastgele girişten anlamlı iyi (Holm düzeltmeli p < 0,05)", "eksik"),
@@ -397,6 +397,34 @@ RELEASES = [
         ],
         "levels": {
             "backtest": (3, "Stopaj, likidite sınırı ve piyasa etkisi eklendi; borsadan çıkan şirketlerin listesi eksik olduğu için 4 değil."),
+        },
+    },
+    {
+        "version": "0.14.0", "date": "2026-12-06", "title": "Son 12 ay tahmininin hatası ölçüldü; banka PD/DD'si",
+        "added": [
+            "Bankalar için 'ROE'ye göre PD/DD sapması': her gün banka kesitinde log(PD/DD)–ROE doğrusundan sapma. "
+            "Raporda ayrı tablo ve Excel sütunu; yalnız bilgi amaçlı, ucuzluk skoruna girmez.",
+        ],
+        "fixed": [
+            "Son 12 ay (TTM) tahmininde mevsimsel pay artık yıl sonu gelirine değil, gerçek TTM gelirine göre "
+            "hesaplanıyor. Eski yöntem büyüyen şirketlerde TTM'yi sistematik olarak fazla tahmin ediyordu. "
+            "Ucuz bayraklarının %0,34'ü değişti (Jaccard 0,985); kâğıt takip kuralları fiilen etkilenmedi.",
+        ],
+        "findings": [
+            "TTM tahmin hatası, gerçek TTM'nin bilindiği 2017–2021 ara dönemlerinde (gelirde 3.468, net kârda 3.633 "
+            "gözlem) ölçüldü. Gelir: medyan hata eski yöntem %10,4 / basit ay÷12 %8,1 / yeni %6,8; "
+            "medyan sapma +%7,0 / +%2,3 / +%1,1.",
+            "Net kâr tahmini şirket bazında çok gürültülü: medyan hata ~%40 (1. çeyrekte ~%60, 3. çeyrekte ~%24); "
+            "işaret %14 oranında yanlış. Yöntem değişikliği bunu düzeltmiyor; kâr oynaklığından geliyor. Sonuç: "
+            "özellikle 1. çeyrek verisiyle hesaplanan F/K'ya tek başına güvenilmemeli; ucuzluk skoru PD/DD ve "
+            "diğer çarpanlarla birlikte bakıyor.",
+            "Banka PD/DD sapmasının sonraki 6 ay getirisiyle sıra korelasyonu ortalama 0,07 (ham PD/DD 0,01); "
+            "örtüşme düzeltmeli t ≈ 0,8, yani anlamlı değil. 2023+ döneminde daha güçlü (0,19) ama örneklem küçük "
+            "(ayda ~9 banka).",
+        ],
+        "levels": {
+            "temel": (4, "TMS 29 geleceğe bakması giderildi, TTM hata payı ölçülüp sapması düzeltildi, bankalar için "
+                         "ROE'ye göre PD/DD eklendi. Sınır: net kâr TTM tahmini şirket bazında gürültülü."),
         },
     },
 ]

@@ -460,7 +460,8 @@ def test_seasonal_share_from_clean_years():
                                     names=["code", "period"])
     w = pd.DataFrame({"revenue": [20.0, 100.0, 22.0, 110.0, 50.0]}, index=idx)
     sh = fundamental.seasonal_share(w, 2022)
-    assert sh[-1] == pytest.approx(0.2)  # 1. çeyrek yıllık gelirin %20'si
+    # 2021/3: YTD 22, TTM = 22 + 100 - 20 = 102 -> pay 22/102 (yıl sonu gelirine değil TTM'ye göre)
+    assert sh[-1] == pytest.approx(22 / 102)
     assert sh[1] == pytest.approx(1.0)
 
 
@@ -565,3 +566,16 @@ def test_delisted_trade_closed_at_last_price():
     t = backtest.run_trades(ind, sig, s)
     assert t.iloc[0]["status"] == "kapali" and t.iloc[0]["reason"] == "borsadan_cikis"
     assert t.iloc[0]["exit_date"] == idx[39]
+
+
+def test_bank_pb_gap_regression_residual():
+    from bist import extras
+    roe = np.array([0.10, 0.15, 0.20, 0.25, 0.30, 0.35])
+    pb = np.exp(0.5 + 3 * roe)
+    pb[2] *= 0.7  # ROE'sine göre %30 ucuz
+    p = pd.DataFrame({"code": list("ABCDEF") + ["X"], "date": pd.Timestamp("2026-01-02"),
+                      "roe": list(roe) + [0.2], "pb": list(pb) + [5.0]})
+    g = extras.bank_pb_gap(p, set("ABCDEF"))
+    assert np.isnan(g.iloc[-1])  # banka değil
+    assert g.iloc[2] == g.iloc[:6].min() and g.iloc[2] < -0.2
+    assert np.isnan(extras.bank_pb_gap(p.iloc[:5], set("ABCDE"))).all()  # 6'dan az banka

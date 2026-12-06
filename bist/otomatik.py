@@ -112,6 +112,15 @@ def build_markdown(ctx, scan: dict, bt, papers: list, update_info: dict | None, 
                   "_Yüzdelik 1'e yakınsa iskonto son 3 yılın en genişlerinden (görece ucuz). Pay oranları ve "
                   "kaynakları Excel raporundaki 'Holding iskontosu' sayfasında._", ""]
 
+    col = "Banka PD/DD sapması (ROE'ye göre) %"
+    bank = t[t[col].notna()].sort_values(col) if col in t else t.iloc[:0]
+    if len(bank):
+        lines += ["### Bankalar: özkaynak kârlılığına göre PD/DD", "",
+                  md_table(bank[["Kod", "Şirket", "PD/DD", "ÖzK kârlılığı", col]]), "",
+                  "_Negatif = kârlılığına göre beklenenden ucuz (o günkü banka kesitinde PD/DD–ROE doğrusundan "
+                  "sapma). Yalnız bilgi amaçlı; ucuzluk skoruna girmez. 2016–2026 sınamasında 6 aylık getiriyle "
+                  "ilişkisi ham PD/DD'den güçlü ama istatistiksel olarak anlamlı değil._", ""]
+
     # backtest özeti
     if bt is not None:
         st = bt.stats_filtered

@@ -107,7 +107,8 @@ def build_context(s: Settings, log=print) -> Context:
             extra_daily[c] = drop_non_trading(d)
     if not panel.empty:
         panel = extras.add_to_panel(panel, daily, {c: d["mcap"] for c, d in extra_daily.items() if "mcap" in d},
-                                    s.data_dir, s.history_window_days)
+                                    s.data_dir, s.history_window_days,
+                                    banks=set(uni.loc[uni["sector"] == "Bankacılık", "code"]) if "sector" in uni else set())
     closes = pd.DataFrame({c: d["close"] for c, d in ind.items()}).sort_index()
     cur = set(uni.loc[uni["current"], "code"])
     warnings = data_quality({c: d for c, d in daily.items() if c in cur}, stm[stm["code"].isin(cur)] if not stm.empty else stm,
@@ -283,14 +284,15 @@ RANKING_COLS = {
     "ev_sales": "FD/Satış", "roe": "ÖzK kârlılığı", "revenue_growth_usd": "Satış büyümesi (USD)",
     "earnings_growth_usd": "Kâr büyümesi (USD)", "div_yield": "Temettü verimi %",
     "peg_usd": "PEG (USD)", "nav_discount": "Holding iskontosu %",
-    "nav_discount_pct": "İskonto 3 yıllık yüzdelik", "period": "Son mali dönem",
+    "nav_discount_pct": "İskonto 3 yıllık yüzdelik",
+    "bank_pb_gap": "Banka PD/DD sapması (ROE'ye göre) %", "period": "Son mali dönem",
 }
 
 
 def ranking_table(ranking: pd.DataFrame) -> pd.DataFrame:
     t = ranking[[c for c in RANKING_COLS if c in ranking]].rename(columns=RANKING_COLS)
     t["Ucuz mu"] = t["Ucuz mu"].map({True: "EVET", False: ""})
-    for c in ("Temettü verimi %", "Holding iskontosu %"):
+    for c in ("Temettü verimi %", "Holding iskontosu %", "Banka PD/DD sapması (ROE'ye göre) %"):
         if c in t:
             t[c] = t[c] * 100
     return t
