@@ -80,7 +80,7 @@ def criteria_table() -> pd.DataFrame:
 
 RELEASES = [
     {
-        "version": "0.1.0", "date": "2026-12-05", "title": "İlk çalışan sürüm",
+        "version": "0.1.0", "date": "2026-12-05 21:22", "title": "İlk çalışan sürüm",
         "added": [
             "BIST 100 listesi ve banka, sigorta, holding, GYO grupları Borsa İstanbul'dan otomatik alınır.",
             "İş Yatırım'dan 2014'ten bugüne günlük fiyat, hacim, piyasa değeri ve çeyreklik mali tablolar; artımlı güncelleme.",
@@ -104,7 +104,7 @@ RELEASES = [
         },
     },
     {
-        "version": "0.1.1", "date": "2026-12-05", "title": "Banka hesapları ve endeks kıyası düzeltmeleri",
+        "version": "0.1.1", "date": "2026-12-05 21:42", "title": "Banka hesapları ve endeks kıyası düzeltmeleri",
         "added": ["Rejim olumsuzken, filtre olmasaydı oluşacak sinyaller bilgi amaçlı gösterilir."],
         "fixed": [
             "Bankalarda kâr ve özsermaye ana ortaklık payıyla hesaplanır (ör. ISCTR F/K 3,3 yerine 4,5; İş Yatırım 4,6).",
@@ -116,7 +116,7 @@ RELEASES = [
         },
     },
     {
-        "version": "0.2.0", "date": "2026-12-05", "title": "Kâğıt üzerinde takip",
+        "version": "0.2.0", "date": "2026-12-05 23:57", "title": "Kâğıt üzerinde takip",
         "added": [
             "Günlük tarama defterine kâğıt portföy: ilk çalıştırma gününden itibaren kırılım sinyalleri backtest kurallarıyla izlenir.",
             "Yarın alınacaklar ve önerilen lot, açık pozisyonlar ve yarınki stop, kapanan işlemler, XU100 kıyası.",
@@ -129,7 +129,7 @@ RELEASES = [
         },
     },
     {
-        "version": "0.3.0", "date": "2026-12-05", "title": "Sağlamlık testleri ve geliştirme tarihçesi",
+        "version": "0.3.0", "date": "2026-12-06 00:18", "title": "Sağlamlık testleri ve geliştirme tarihçesi",
         "added": [
             "Backtest defterinde seçilebilir altı sağlamlık testi: rastgele giriş kıyası, bootstrap güven aralığı, "
             "parametre duyarlılığı, maliyet stres testi, yürüyen pencere testi, dönem ve piyasa yönü kırılımı.",
@@ -155,7 +155,7 @@ RELEASES = [
         },
     },
     {
-        "version": "0.4.0", "date": "2026-12-05", "title": "Üç kâğıt portföy ve teknik sinyalsiz kıyas stratejisi",
+        "version": "0.4.0", "date": "2026-12-06 00:27", "title": "Üç kâğıt portföy ve teknik sinyalsiz kıyas stratejisi",
         "added": [
             "Kâğıt üzerinde takip üç bağımsız portföyle yan yana yürür: kırılım (4 ATR hedef), kırılım (hedefsiz), "
             "ucuz + rejim (hedefsiz, teknik sinyalsiz). Her biri ayrı seçilebilir ve kendi günlüğünü tutar.",
@@ -181,7 +181,7 @@ RELEASES = [
         },
     },
     {
-        "version": "0.5.0", "date": "2026-12-05", "title": "Boştaki nakde faiz getirisi",
+        "version": "0.5.0", "date": "2026-12-06 00:38", "title": "Boştaki nakde faiz getirisi",
         "added": [
             "Portföy simülasyonlarında ve kâğıt portföylerde boştaki nakit, TCMB politika faizinin %85'i kadar getiri kazanır "
             "(oran ve açma/kapama defter ayarlarında).",
@@ -206,7 +206,7 @@ RELEASES = [
         },
     },
     {
-        "version": "0.6.0", "date": "2026-12-05", "title": "Her gün otomatik çalışma",
+        "version": "0.6.0", "date": "2026-12-06 00:50", "title": "Her gün otomatik çalışma",
         "added": [
             "GitHub Actions ile her işlem günü sabahı (Salı-Cumartesi 05:50 TR) otomatik çalışma: veri güncelleme, tarama, "
             "üç kâğıt portföyün takibi ve rapor. Kullanıcının bilgisayarı veya Colab açık olmak zorunda değil.",
@@ -220,7 +220,7 @@ RELEASES = [
         },
     },
     {
-        "version": "0.7.0", "date": "2026-12-06", "title": "Hayatta kalma yanlılığı düzeltmesi: zamanında evren",
+        "version": "0.7.0", "date": "2026-12-06 02:17", "title": "Hayatta kalma yanlılığı düzeltmesi: zamanında evren",
         "added": [
             "Backtest artık her çeyrek, o tarihe kadarki verilerle seçilen BIST 100 benzeri evrenle yapılır: BIST Tüm'deki "
             "575 hisseden en likit 200'ü arasından piyasa değeri en büyük 100 hisse. İçinde bulunulan çeyrekte resmî liste kullanılır.",
@@ -248,7 +248,7 @@ RELEASES = [
         },
     },
     {
-        "version": "0.8.0", "date": "2026-12-06", "title": "İleriye dönük test adayları",
+        "version": "0.8.0", "date": "2026-12-06 21:37", "title": "İleriye dönük test adayları",
         "added": [
             "İki yeni kâğıt portföy: 'Kırılım + kalite ≥ 70 (hedefsiz)' ve 'Ucuz + hisse trendi (hedefsiz)'. Kurallar geçmiş "
             "sonuçlarına bakılmadan önce sabitlendi ve yalnız gelecek veriyle değerlendirilecek (geçmiş veride aşırı uyumu önlemek için).",
@@ -260,7 +260,7 @@ RELEASES = [
         },
     },
     {
-        "version": "0.9.0", "date": "2026-12-06", "title": "Bağımsız denetim düzeltmeleri",
+        "version": "0.9.0", "date": "2026-12-06 22:19", "title": "Bağımsız denetim düzeltmeleri",
         "added": [
             "Yeni ayar `restated_annual_from` (varsayılan 2022): enflasyon muhasebesiyle sonradan yeniden düzenlenmiş "
             "yıllık bilanço satırları atılır, ara dönemlerde son 12 ay rakamı yılbaşından beri olan rakam × 12 / ay olarak hesaplanır. "
@@ -299,7 +299,7 @@ RELEASES = [
         },
     },
     {
-        "version": "0.10.0", "date": "2026-12-06", "title": "Temettü verimi, PEG ve holding iskontosu",
+        "version": "0.10.0", "date": "2026-12-06 22:36", "title": "Temettü verimi, PEG ve holding iskontosu",
         "added": [
             "Temettü verimi (son 12 ay): fiyat verisindeki düzeltme katsayısından, ek kaynak gerekmeden ve zamanında hesaplanır. "
             "Bedelsiz/bedelli gibi sermaye işlemleri ayıklanır. Nakit akış tablosundaki ödenen temettülerle tutarlı çıktı "
@@ -322,7 +322,7 @@ RELEASES = [
         },
     },
     {
-        "version": "0.10.1", "date": "2026-12-06", "title": "Temel veri doğrulaması",
+        "version": "0.10.1", "date": "2026-12-06 22:44", "title": "Temel veri doğrulaması",
         "added": [
             "Bilanço özdeşliği sınaması her çalıştırmada yapılır (aktif = pasif; ana ortaklık + azınlık = toplam özkaynak). "
             "Tutmazsa veri uyarısı verilir; program yanlış satır okuyorsa bu yakalanır.",
@@ -341,7 +341,7 @@ RELEASES = [
         },
     },
     {
-        "version": "0.11.0", "date": "2026-12-06", "title": "4. seviye ölçütleri",
+        "version": "0.11.0", "date": "2026-12-06 22:57", "title": "4. seviye ölçütleri",
         "added": [
             "Her yetenek alanı için ölçülebilir 4. seviye ölçütleri ve durumları (CHANGELOG.md'de tablo).",
             "Kâğıt takipte önceden kaydedilmiş ek karar kuralı: işlem ölçütleri sağlansa bile portföy aynı dönemde "
@@ -351,7 +351,7 @@ RELEASES = [
         "levels": {},
     },
     {
-        "version": "0.12.0", "date": "2026-12-06", "title": "Aşırı uyum ölçümü",
+        "version": "0.12.0", "date": "2026-12-06 23:00", "title": "Aşırı uyum ölçümü",
         "added": [
             "Yeni sağlamlık yöntemi 'asiri_uyum': denenen tüm varyantlar (strateji × stop × hedef) üzerinden backtest aşırı "
             "uyum olasılığı (PBO, CSCV yöntemi) ve en iyi varyant için çoklu denemeye göre düzeltilmiş Sharpe (DSR). "
@@ -374,7 +374,7 @@ RELEASES = [
         },
     },
     {
-        "version": "0.13.0", "date": "2026-12-06", "title": "Gerçekçi maliyetler ve borsadan çıkan şirketler",
+        "version": "0.13.0", "date": "2026-12-06 23:18", "title": "Gerçekçi maliyetler ve borsadan çıkan şirketler",
         "added": [
             "Temettü stopajı (%15): elde tutarken hak kullanımı gelen temettünün vergisi getiriden düşülür.",
             "Likidite sınırı: pozisyon 20 günlük medyan işlem hacminin en fazla %5'i (`max_adv_frac`).",
@@ -400,7 +400,7 @@ RELEASES = [
         },
     },
     {
-        "version": "0.14.0", "date": "2026-12-06", "title": "Son 12 ay tahmininin hatası ölçüldü; banka PD/DD'si",
+        "version": "0.14.0", "date": "2026-12-06 23:23", "title": "Son 12 ay tahmininin hatası ölçüldü; banka PD/DD'si",
         "added": [
             "Bankalar için 'ROE'ye göre PD/DD sapması': her gün banka kesitinde log(PD/DD)–ROE doğrusundan sapma. "
             "Raporda ayrı tablo ve Excel sütunu; yalnız bilgi amaçlı, ucuzluk skoruna girmez.",
@@ -428,7 +428,7 @@ RELEASES = [
         },
     },
     {
-        "version": "0.15.0", "date": "2026-12-06", "title": "Kurumsal işlem onarımı ve ikinci kaynak karşılaştırması",
+        "version": "0.15.0", "date": "2026-12-06 23:27", "title": "Kurumsal işlem onarımı ve ikinci kaynak karşılaştırması",
         "added": [
             "Kurumsal işlem onarımı (`bist/data/clean.py`): düzeltilmiş kapanışta tek günde %25'ten büyük sıçrama "
             "ve ±3 gün içinde sermaye değişikliği varsa, kaynak düzeltmemişse ve sermaye oranı fiyatı açıklıyorsa "
@@ -455,7 +455,7 @@ RELEASES = [
         },
     },
     {
-        "version": "0.16.0", "date": "2026-12-06", "title": "Sağlık satırı, grafikler ve PPK uyarısı",
+        "version": "0.16.0", "date": "2026-12-06 23:32", "title": "Sağlık satırı, grafikler ve PPK uyarısı",
         "added": [
             "Rapor başında tek satırlık sağlık özeti: TAMAM / DİKKAT / SORUN; son veri tarihi, veri uyarısı sayısı, faiz "
             "tablosunun son kaydı ve sonraki PPK, son ikinci kaynak karşılaştırması. SORUN: veri 3 iş gününden eski "
@@ -475,7 +475,7 @@ RELEASES = [
         },
     },
     {
-        "version": "0.17.0", "date": "2026-12-06", "title": "Kullanıcıdan bağımsız otomatik güncellemeler",
+        "version": "0.17.0", "date": "2026-12-06 23:50", "title": "Kullanıcıdan bağımsız otomatik güncellemeler",
         "added": [
             "Politika faizi TCMB'den her gün otomatik alınır (`bist/data/tcmb.py`). Okunan tablo, bilinen 2018+ "
             "kararların en az %90'ıyla (±3 gün) tutmazsa kullanılmaz ve uyarı verilir. Toplantıdan sonra teyit "
@@ -521,7 +521,7 @@ def levels_table() -> pd.DataFrame:
     for r in RELEASES:
         for k, (lvl, _) in r["levels"].items():
             state[k] = lvl
-        rows.append({"Sürüm": r["version"], **{AREAS[k]: state.get(k, 0) for k in AREAS}})
+        rows.append({"Sürüm": r["version"], "Tarih (TR)": r["date"], **{AREAS[k]: state.get(k, 0) for k in AREAS}})
     return pd.DataFrame(rows).set_index("Sürüm")
 
 
@@ -530,13 +530,13 @@ def current_levels() -> pd.DataFrame:
     out = {}
     for r in RELEASES:
         for k, (lvl, why) in r["levels"].items():
-            out[k] = (lvl, why, r["version"])
+            out[k] = (lvl, why, f"{r['version']} ({r['date']})")
     return pd.DataFrame([{"Alan": AREAS[k], "Seviye": out[k][0], "Seviye adı": LEVELS[out[k][0]][0],
                           "Gerekçe": out[k][1], "Son değişim": out[k][2]} for k in AREAS if k in out])
 
 
 def release_markdown(r: dict) -> str:
-    lines = [f"### {r['version']} — {r['title']} ({r['date']})"]
+    lines = [f"### {r['version']} — {r['title']} ({r['date']} TR)"]
     if r["added"]:
         lines.append("**Eklenenler**")
         lines += [f"- {x}" for x in r["added"]]
@@ -565,7 +565,8 @@ def to_markdown() -> str:
     parts = [
         "# Geliştirme tarihçesi",
         "",
-        "Bu dosya `bist/changelog.py` dosyasından üretilir; elle düzenlemeyin.",
+        "Bu dosya `bist/changelog.py` dosyasından üretilir; elle düzenlemeyin. Tarih ve saatler Türkiye "
+        "saatidir (sürümün depoya gönderildiği an).",
         "",
         "## Yetenek seviyeleri",
         "",

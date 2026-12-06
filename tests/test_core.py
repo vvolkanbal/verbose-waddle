@@ -305,7 +305,7 @@ def test_changelog_consistent():
     assert changelog.current_version() == bist.__version__
     md = pathlib.Path(__file__).parents[1].joinpath("CHANGELOG.md").read_text(encoding="utf-8")
     assert md == changelog.to_markdown(), "CHANGELOG.md güncel değil: python tools/make_changelog.py"
-    assert changelog.levels_table().max().max() <= 4
+    assert changelog.levels_table().drop(columns="Tarih (TR)").max().max() <= 4
 
 
 def test_paper_variants_use_separate_files(tmp_path):

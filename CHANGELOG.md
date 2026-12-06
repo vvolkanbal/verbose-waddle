@@ -1,6 +1,6 @@
 # Geliştirme tarihçesi
 
-Bu dosya `bist/changelog.py` dosyasından üretilir; elle düzenlemeyin.
+Bu dosya `bist/changelog.py` dosyasından üretilir; elle düzenlemeyin. Tarih ve saatler Türkiye saatidir (sürümün depoya gönderildiği an).
 
 ## Yetenek seviyeleri
 
@@ -18,13 +18,13 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 
 | Alan | Seviye | Seviye adı | Gerekçe | Son değişim |
 |---|---|---|---|---|
-| Veri | 4 | İleri | Bağımsız kaynak doğrulaması, bilanço özdeşlikleri, kurumsal işlem onarımı ve haftalık ikinci kaynak karşılaştırması tamam. | 0.15.0 |
-| Temel analiz | 4 | İleri | TMS 29 geleceğe bakması giderildi, TTM hata payı ölçülüp sapması düzeltildi, bankalar için ROE'ye göre PD/DD eklendi. Sınır: net kâr TTM tahmini şirket bazında gürültülü. | 0.14.0 |
-| Teknik sinyal | 2 | İşlevsel | Düzeltilmiş evrende kırılımın endekse göre fazla getirisi sıfıra yakın; diğer stratejiler negatif. | 0.7.0 |
-| Backtest | 3 | Doğrulanmış | Stopaj, likidite sınırı ve piyasa etkisi eklendi; borsadan çıkan şirketlerin listesi eksik olduğu için 4 değil. | 0.13.0 |
-| Sağlamlık testleri | 4 | İleri | Yedi yöntem; aşırı uyum olasılığı ve çoklu denemeye göre düzeltilmiş Sharpe nakde göre ölçülüyor. | 0.12.0 |
-| İleriye dönük takip | 2 | İşlevsel | Beş kâğıt portföy yan yana; iki tanesi önceden kaydedilmiş ileriye dönük test adayı. | 0.8.0 |
-| Kullanım ve raporlama | 4 | İleri | Tamamen otomatik günlük çalışma, sağlık satırı, grafikler ve PPK uyarısı. | 0.16.0 |
+| Veri | 4 | İleri | Bağımsız kaynak doğrulaması, bilanço özdeşlikleri, kurumsal işlem onarımı ve haftalık ikinci kaynak karşılaştırması tamam. | 0.15.0 (2026-12-06 23:27) |
+| Temel analiz | 4 | İleri | TMS 29 geleceğe bakması giderildi, TTM hata payı ölçülüp sapması düzeltildi, bankalar için ROE'ye göre PD/DD eklendi. Sınır: net kâr TTM tahmini şirket bazında gürültülü. | 0.14.0 (2026-12-06 23:23) |
+| Teknik sinyal | 2 | İşlevsel | Düzeltilmiş evrende kırılımın endekse göre fazla getirisi sıfıra yakın; diğer stratejiler negatif. | 0.7.0 (2026-12-06 02:17) |
+| Backtest | 3 | Doğrulanmış | Stopaj, likidite sınırı ve piyasa etkisi eklendi; borsadan çıkan şirketlerin listesi eksik olduğu için 4 değil. | 0.13.0 (2026-12-06 23:18) |
+| Sağlamlık testleri | 4 | İleri | Yedi yöntem; aşırı uyum olasılığı ve çoklu denemeye göre düzeltilmiş Sharpe nakde göre ölçülüyor. | 0.12.0 (2026-12-06 23:00) |
+| İleriye dönük takip | 2 | İşlevsel | Beş kâğıt portföy yan yana; iki tanesi önceden kaydedilmiş ileriye dönük test adayı. | 0.8.0 (2026-12-06 21:37) |
+| Kullanım ve raporlama | 4 | İleri | Tamamen otomatik günlük çalışma, sağlık satırı, grafikler ve PPK uyarısı. | 0.16.0 (2026-12-06 23:32) |
 
 ### 4. seviye ölçütleri
 
@@ -58,31 +58,31 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 
 ### Sürümlere göre gelişim
 
-| Sürüm | Veri | Temel analiz | Teknik sinyal | Backtest | Sağlamlık testleri | İleriye dönük takip | Kullanım ve raporlama |
-|---|---|---|---|---|---|---|---|
-| 0.1.0 | 3 | 2 | 2 | 3 | 1 | 0 | 2 |
-| 0.1.1 | 3 | 3 | 2 | 3 | 1 | 0 | 2 |
-| 0.2.0 | 3 | 3 | 2 | 3 | 1 | 2 | 2 |
-| 0.3.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
-| 0.4.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
-| 0.5.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
-| 0.6.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
-| 0.7.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
-| 0.8.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
-| 0.9.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
-| 0.10.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
-| 0.10.1 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
-| 0.11.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
-| 0.12.0 | 3 | 3 | 2 | 3 | 4 | 2 | 3 |
-| 0.13.0 | 3 | 3 | 2 | 3 | 4 | 2 | 3 |
-| 0.14.0 | 3 | 4 | 2 | 3 | 4 | 2 | 3 |
-| 0.15.0 | 4 | 4 | 2 | 3 | 4 | 2 | 3 |
-| 0.16.0 | 4 | 4 | 2 | 3 | 4 | 2 | 4 |
-| 0.17.0 | 4 | 4 | 2 | 3 | 4 | 2 | 4 |
+| Sürüm | Tarih (TR) | Veri | Temel analiz | Teknik sinyal | Backtest | Sağlamlık testleri | İleriye dönük takip | Kullanım ve raporlama |
+|---|---|---|---|---|---|---|---|---|
+| 0.1.0 | 2026-12-05 21:22 | 3 | 2 | 2 | 3 | 1 | 0 | 2 |
+| 0.1.1 | 2026-12-05 21:42 | 3 | 3 | 2 | 3 | 1 | 0 | 2 |
+| 0.2.0 | 2026-12-05 23:57 | 3 | 3 | 2 | 3 | 1 | 2 | 2 |
+| 0.3.0 | 2026-12-06 00:18 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
+| 0.4.0 | 2026-12-06 00:27 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
+| 0.5.0 | 2026-12-06 00:38 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
+| 0.6.0 | 2026-12-06 00:50 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
+| 0.7.0 | 2026-12-06 02:17 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
+| 0.8.0 | 2026-12-06 21:37 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
+| 0.9.0 | 2026-12-06 22:19 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
+| 0.10.0 | 2026-12-06 22:36 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
+| 0.10.1 | 2026-12-06 22:44 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
+| 0.11.0 | 2026-12-06 22:57 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
+| 0.12.0 | 2026-12-06 23:00 | 3 | 3 | 2 | 3 | 4 | 2 | 3 |
+| 0.13.0 | 2026-12-06 23:18 | 3 | 3 | 2 | 3 | 4 | 2 | 3 |
+| 0.14.0 | 2026-12-06 23:23 | 3 | 4 | 2 | 3 | 4 | 2 | 3 |
+| 0.15.0 | 2026-12-06 23:27 | 4 | 4 | 2 | 3 | 4 | 2 | 3 |
+| 0.16.0 | 2026-12-06 23:32 | 4 | 4 | 2 | 3 | 4 | 2 | 4 |
+| 0.17.0 | 2026-12-06 23:50 | 4 | 4 | 2 | 3 | 4 | 2 | 4 |
 
 ## Sürümler
 
-### 0.17.0 — Kullanıcıdan bağımsız otomatik güncellemeler (2026-12-06)
+### 0.17.0 — Kullanıcıdan bağımsız otomatik güncellemeler (2026-12-06 23:50 TR)
 **Eklenenler**
 - Politika faizi TCMB'den her gün otomatik alınır (`bist/data/tcmb.py`). Okunan tablo, bilinen 2018+ kararların en az %90'ıyla (±3 gün) tutmazsa kullanılmaz ve uyarı verilir. Toplantıdan sonra teyit edilen faiz, değişmemiş olsa da güncel sayılır; elle satır eklemek gerekmez.
 - Holding iştirak payları haftada bir iştiraklerin ortaklık yapısından (İş Yatırım şirket kartı) doğrulanır; değişen pay otomatik güncellenir (`ayarlar/holding_paylari_oto.csv`). Dolaylı paylar için aracı şirket katsayıları kullanılır (Koç Finansal Hizmetler, Enerji Yatırımları).
@@ -96,7 +96,7 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 - İlk otomatik pay doğrulaması: 12 payın 10'u ortaklık yapısından doğrulandı. AKCNS ve BRSAN'da Sabancı'nın payı ortak girişim üzerinden olduğu için otomatik doğrulanamıyor; yerleşik değer kullanılıyor.
 - TCMB okuyucusu geliştirme ortamından sınanamadı (erişim kapalı); yapısı bilinen kararlarla doğrulanmadan veri kullanılmayacak biçimde yazıldı. İlk günlük çalışmanın 'Veri güncelliği' tablosu sonucu gösterecek.
 
-### 0.16.0 — Sağlık satırı, grafikler ve PPK uyarısı (2026-12-06)
+### 0.16.0 — Sağlık satırı, grafikler ve PPK uyarısı (2026-12-06 23:32 TR)
 **Eklenenler**
 - Rapor başında tek satırlık sağlık özeti: TAMAM / DİKKAT / SORUN; son veri tarihi, veri uyarısı sayısı, faiz tablosunun son kaydı ve sonraki PPK, son ikinci kaynak karşılaştırması. SORUN: veri 3 iş gününden eski veya hisselerin %10'undan fazlası alınamadı.
 - Grafikler (`bist/pano.py`): kâğıt portföylerin değeri (XU100 ve nakitle, başlangıç = 100) ve backtest portföyü (logaritmik). `grafikler/` klasörüne yazılır ve RAPOR.md'de görünür.
@@ -106,7 +106,7 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 **Yetenek seviyesi değişimi**
 - Kullanım ve raporlama: 4 (İleri) — Tamamen otomatik günlük çalışma, sağlık satırı, grafikler ve PPK uyarısı.
 
-### 0.15.0 — Kurumsal işlem onarımı ve ikinci kaynak karşılaştırması (2026-12-06)
+### 0.15.0 — Kurumsal işlem onarımı ve ikinci kaynak karşılaştırması (2026-12-06 23:27 TR)
 **Eklenenler**
 - Kurumsal işlem onarımı (`bist/data/clean.py`): düzeltilmiş kapanışta tek günde %25'ten büyük sıçrama ve ±3 gün içinde sermaye değişikliği varsa, kaynak düzeltmemişse ve sermaye oranı fiyatı açıklıyorsa geçmiş fiyatlar sermaye oranıyla düzeltilir; açıklamıyorsa (bedelli artırım) o günün getirisi sıfırlanır. Veri dosyası değişmez; her yüklemede yeniden yapılır. Onarımlar Excel'de 'Veri düzeltmeleri' sayfasında, son bir yıldakiler veri uyarılarında.
 - İkinci kaynak karşılaştırması (`bist/data/crosscheck.py`): haftada bir, 3 sabit + 7 dönüşümlü hissenin son ~1 aylık ham kapanışı Yahoo Finance ile karşılaştırılır; %1'den büyük fark uyarı olur. Kaynağa ulaşılamazsa çalışma durmaz, not düşülür. Sonuçlar `gunluk/ikinci_kaynak.csv`'de birikir.
@@ -117,7 +117,7 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 **Yetenek seviyesi değişimi**
 - Veri: 4 (İleri) — Bağımsız kaynak doğrulaması, bilanço özdeşlikleri, kurumsal işlem onarımı ve haftalık ikinci kaynak karşılaştırması tamam.
 
-### 0.14.0 — Son 12 ay tahmininin hatası ölçüldü; banka PD/DD'si (2026-12-06)
+### 0.14.0 — Son 12 ay tahmininin hatası ölçüldü; banka PD/DD'si (2026-12-06 23:23 TR)
 **Eklenenler**
 - Bankalar için 'ROE'ye göre PD/DD sapması': her gün banka kesitinde log(PD/DD)–ROE doğrusundan sapma. Raporda ayrı tablo ve Excel sütunu; yalnız bilgi amaçlı, ucuzluk skoruna girmez.
 **Düzeltmeler**
@@ -129,7 +129,7 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 **Yetenek seviyesi değişimi**
 - Temel analiz: 4 (İleri) — TMS 29 geleceğe bakması giderildi, TTM hata payı ölçülüp sapması düzeltildi, bankalar için ROE'ye göre PD/DD eklendi. Sınır: net kâr TTM tahmini şirket bazında gürültülü.
 
-### 0.13.0 — Gerçekçi maliyetler ve borsadan çıkan şirketler (2026-12-06)
+### 0.13.0 — Gerçekçi maliyetler ve borsadan çıkan şirketler (2026-12-06 23:18 TR)
 **Eklenenler**
 - Temettü stopajı (%15): elde tutarken hak kullanımı gelen temettünün vergisi getiriden düşülür.
 - Likidite sınırı: pozisyon 20 günlük medyan işlem hacminin en fazla %5'i (`max_adv_frac`).
@@ -145,7 +145,7 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 **Yetenek seviyesi değişimi**
 - Backtest: 3 (Doğrulanmış) — Stopaj, likidite sınırı ve piyasa etkisi eklendi; borsadan çıkan şirketlerin listesi eksik olduğu için 4 değil.
 
-### 0.12.0 — Aşırı uyum ölçümü (2026-12-06)
+### 0.12.0 — Aşırı uyum ölçümü (2026-12-06 23:00 TR)
 **Eklenenler**
 - Yeni sağlamlık yöntemi 'asiri_uyum': denenen tüm varyantlar (strateji × stop × hedef) üzerinden backtest aşırı uyum olasılığı (PBO, CSCV yöntemi) ve en iyi varyant için çoklu denemeye göre düzeltilmiş Sharpe (DSR). Getiriler aynı tutma süresindeki nakit getirisine göre ölçülür. Backtest defterinde seçilebilir.
 - Ayar `trials_tried`: geliştirme boyunca denenen toplam yapılandırma sayısı düzeltmeye eklenebilir.
@@ -157,12 +157,12 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 **Yetenek seviyesi değişimi**
 - Sağlamlık testleri: 4 (İleri) — Yedi yöntem; aşırı uyum olasılığı ve çoklu denemeye göre düzeltilmiş Sharpe nakde göre ölçülüyor.
 
-### 0.11.0 — 4. seviye ölçütleri (2026-12-06)
+### 0.11.0 — 4. seviye ölçütleri (2026-12-06 22:57 TR)
 **Eklenenler**
 - Her yetenek alanı için ölçülebilir 4. seviye ölçütleri ve durumları (CHANGELOG.md'de tablo).
 - Kâğıt takipte önceden kaydedilmiş ek karar kuralı: işlem ölçütleri sağlansa bile portföy aynı dönemde nakdin gerisindeyse 'NAKDİ GEÇEMEDİ' denir, geçiş verilmez.
 
-### 0.10.1 — Temel veri doğrulaması (2026-12-06)
+### 0.10.1 — Temel veri doğrulaması (2026-12-06 22:44 TR)
 **Eklenenler**
 - Bilanço özdeşliği sınaması her çalıştırmada yapılır (aktif = pasif; ana ortaklık + azınlık = toplam özkaynak). Tutmazsa veri uyarısı verilir; program yanlış satır okuyorsa bu yakalanır.
 **Düzeltmeler**
@@ -174,7 +174,7 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 **Yetenek seviyesi değişimi**
 - Veri: 3 (Doğrulanmış) — Fiyat ve net kâr bağımsız kaynaklarla doğrulandı; bilanço özdeşlikleri her çalıştırmada sınanıyor.
 
-### 0.10.0 — Temettü verimi, PEG ve holding iskontosu (2026-12-06)
+### 0.10.0 — Temettü verimi, PEG ve holding iskontosu (2026-12-06 22:36 TR)
 **Eklenenler**
 - Temettü verimi (son 12 ay): fiyat verisindeki düzeltme katsayısından, ek kaynak gerekmeden ve zamanında hesaplanır. Bedelsiz/bedelli gibi sermaye işlemleri ayıklanır. Nakit akış tablosundaki ödenen temettülerle tutarlı çıktı (ör. TUPRS %5,1 / %6,3, ISMEN %12,8 / %15,4; tablo azınlık paylarına ödenenleri de içerdiği için biraz yüksektir).
 - PEG (USD): F/K ÷ USD bazında yıllık kâr büyümesi (%); yalnız büyüme en az %5 ise.
@@ -187,7 +187,7 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 **Yetenek seviyesi değişimi**
 - Temel analiz: 3 (Doğrulanmış) — Çarpanlara temettü verimi, PEG ve holding iskontosu eklendi; mali tablo geleceğe bakması giderildi.
 
-### 0.9.0 — Bağımsız denetim düzeltmeleri (2026-12-06)
+### 0.9.0 — Bağımsız denetim düzeltmeleri (2026-12-06 22:19 TR)
 **Eklenenler**
 - Yeni ayar `restated_annual_from` (varsayılan 2022): enflasyon muhasebesiyle sonradan yeniden düzenlenmiş yıllık bilanço satırları atılır, ara dönemlerde son 12 ay rakamı yılbaşından beri olan rakam × 12 / ay olarak hesaplanır. 0 verilirse eski davranış.
 - Elle kontrol tablosu (docs/elle_kontrol_2026-12.md): 10 hissenin temel rakamları ve KAP'ta nasıl doğrulanacağı.
@@ -209,14 +209,14 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 - Veri: 3 (Doğrulanmış) — Fiyat verisi bağımsız kaynakla doğrulandı; düzeltme değişikliği ve işlem görmeyen günler yakalanıyor.
 - Backtest: 3 (Doğrulanmış) — Bağımsız denetimde bulunan muhasebe hatası düzeltildi; mali tablo geleceğe bakması giderildi.
 
-### 0.8.0 — İleriye dönük test adayları (2026-12-06)
+### 0.8.0 — İleriye dönük test adayları (2026-12-06 21:37 TR)
 **Eklenenler**
 - İki yeni kâğıt portföy: 'Kırılım + kalite ≥ 70 (hedefsiz)' ve 'Ucuz + hisse trendi (hedefsiz)'. Kurallar geçmiş sonuçlarına bakılmadan önce sabitlendi ve yalnız gelecek veriyle değerlendirilecek (geçmiş veride aşırı uyumu önlemek için).
 - Yeni strateji 'Ucuz + hisse trendi': kapanış ve SMA50, SMA200'ün üstündeyken ucuz hisseye girilir; backtest defterinde de seçilebilir.
 **Yetenek seviyesi değişimi**
 - İleriye dönük takip: 2 (İşlevsel) — Beş kâğıt portföy yan yana; iki tanesi önceden kaydedilmiş ileriye dönük test adayı.
 
-### 0.7.0 — Hayatta kalma yanlılığı düzeltmesi: zamanında evren (2026-12-06)
+### 0.7.0 — Hayatta kalma yanlılığı düzeltmesi: zamanında evren (2026-12-06 02:17 TR)
 **Eklenenler**
 - Backtest artık her çeyrek, o tarihe kadarki verilerle seçilen BIST 100 benzeri evrenle yapılır: BIST Tüm'deki 575 hisseden en likit 200'ü arasından piyasa değeri en büyük 100 hisse. İçinde bulunulan çeyrekte resmî liste kullanılır.
 - Ucuzluk sıralaması ve sinyaller her gün o günkü evrenle sınırlanır. Günlük tarama bugünkü resmî BIST 100 ile devam eder.
@@ -233,7 +233,7 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 - Backtest: 3 (Doğrulanmış) — Hayatta kalma yanlılığı büyük ölçüde azaltıldı; kotasyondan çıkan şirketlerin verisi olmadığı ve evren resmî listenin tahmini olduğu için tam giderilmedi.
 - Teknik sinyal: 2 (İşlevsel) — Düzeltilmiş evrende kırılımın endekse göre fazla getirisi sıfıra yakın; diğer stratejiler negatif.
 
-### 0.6.0 — Her gün otomatik çalışma (2026-12-05)
+### 0.6.0 — Her gün otomatik çalışma (2026-12-06 00:50 TR)
 **Eklenenler**
 - GitHub Actions ile her işlem günü sabahı (Salı-Cumartesi 05:50 TR) otomatik çalışma: veri güncelleme, tarama, üç kâğıt portföyün takibi ve rapor. Kullanıcının bilgisayarı veya Colab açık olmak zorunda değil.
 - Sonuçlar depodaki otomatik-rapor dalına yazılır: RAPOR.md (telefondan okunabilir günlük özet), gecmis/ (her günün raporu), raporlar/ (son 20 günün Excel dosyaları), durum/ (kâğıt portföy günlükleri).
@@ -241,7 +241,7 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 **Yetenek seviyesi değişimi**
 - Kullanım ve raporlama: 3 (Doğrulanmış) — Günlük çalışma tamamen otomatik; Colab defterleri isteğe bağlı inceleme için.
 
-### 0.5.0 — Boştaki nakde faiz getirisi (2026-12-05)
+### 0.5.0 — Boştaki nakde faiz getirisi (2026-12-06 00:38 TR)
 **Eklenenler**
 - Portföy simülasyonlarında ve kâğıt portföylerde boştaki nakit, TCMB politika faizinin %85'i kadar getiri kazanır (oran ve açma/kapama defter ayarlarında).
 - 2016'dan bugüne politika faizi tablosu (TCMB PPK kararları; Haziran 2018 öncesi yaklaşık fonlama maliyeti). Yeni kararlar Drive'da ayarlar/faiz.csv dosyasına eklenebilir; tablo eskiyince uyarı verilir.
@@ -257,7 +257,7 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 **Yetenek seviyesi değişimi**
 - Backtest: 3 (Doğrulanmış) — Nakit getirisi eklendi; maliyet, kilit, örneklem dışı ayrımı var. Hayatta kalma yanlılığı hâlâ var.
 
-### 0.4.0 — Üç kâğıt portföy ve teknik sinyalsiz kıyas stratejisi (2026-12-05)
+### 0.4.0 — Üç kâğıt portföy ve teknik sinyalsiz kıyas stratejisi (2026-12-06 00:27 TR)
 **Eklenenler**
 - Kâğıt üzerinde takip üç bağımsız portföyle yan yana yürür: kırılım (4 ATR hedef), kırılım (hedefsiz), ucuz + rejim (hedefsiz, teknik sinyalsiz). Her biri ayrı seçilebilir ve kendi günlüğünü tutar.
 - Yeni kıyas stratejisi 'Ucuz + rejim': teknik sinyal kullanmadan, ucuz hisseye piyasa olumluyken girer; backtest defterinde seçilebilir. Günlük taramada varsayılan olarak kapalıdır.
@@ -271,7 +271,7 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 **Yetenek seviyesi değişimi**
 - İleriye dönük takip: 2 (İşlevsel) — Üç portföy yan yana; canlı piyasada henüz işlem birikmedi.
 
-### 0.3.0 — Sağlamlık testleri ve geliştirme tarihçesi (2026-12-05)
+### 0.3.0 — Sağlamlık testleri ve geliştirme tarihçesi (2026-12-06 00:18 TR)
 **Eklenenler**
 - Backtest defterinde seçilebilir altı sağlamlık testi: rastgele giriş kıyası, bootstrap güven aralığı, parametre duyarlılığı, maliyet stres testi, yürüyen pencere testi, dönem ve piyasa yönü kırılımı.
 - Çoklu deneme düzeltmesi (Holm) rastgele giriş testine eklendi.
@@ -288,7 +288,7 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 - Sağlamlık testleri: 3 (Doğrulanmış) — Altı yöntem birim testli. Hayatta kalma yanlılığı düzeltmesi geçmiş endeks listesi gerektirdiği için yok.
 - Kullanım ve raporlama: 3 (Doğrulanmış) — Defter uçtan uca otomatik çalıştırılarak sınandı; sürüm notları ve seçilebilir yöntemler.
 
-### 0.2.0 — Kâğıt üzerinde takip (2026-12-05)
+### 0.2.0 — Kâğıt üzerinde takip (2026-12-05 23:57 TR)
 **Eklenenler**
 - Günlük tarama defterine kâğıt portföy: ilk çalıştırma gününden itibaren kırılım sinyalleri backtest kurallarıyla izlenir.
 - Yarın alınacaklar ve önerilen lot, açık pozisyonlar ve yarınki stop, kapanan işlemler, XU100 kıyası.
@@ -297,7 +297,7 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 **Yetenek seviyesi değişimi**
 - İleriye dönük takip: 2 (İşlevsel) — Çalışıyor ve birim testli; canlı piyasada henüz işlem birikmedi.
 
-### 0.1.1 — Banka hesapları ve endeks kıyası düzeltmeleri (2026-12-05)
+### 0.1.1 — Banka hesapları ve endeks kıyası düzeltmeleri (2026-12-05 21:42 TR)
 **Eklenenler**
 - Rejim olumsuzken, filtre olmasaydı oluşacak sinyaller bilgi amaçlı gösterilir.
 **Düzeltmeler**
@@ -307,7 +307,7 @@ Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: ya
 **Yetenek seviyesi değişimi**
 - Temel analiz: 3 (Doğrulanmış) — Banka düzeltmesiyle dört çarpan tüm gruplarda İş Yatırım ile tutarlı.
 
-### 0.1.0 — İlk çalışan sürüm (2026-12-05)
+### 0.1.0 — İlk çalışan sürüm (2026-12-05 21:22 TR)
 **Eklenenler**
 - BIST 100 listesi ve banka, sigorta, holding, GYO grupları Borsa İstanbul'dan otomatik alınır.
 - İş Yatırım'dan 2014'ten bugüne günlük fiyat, hacim, piyasa değeri ve çeyreklik mali tablolar; artımlı güncelleme.
