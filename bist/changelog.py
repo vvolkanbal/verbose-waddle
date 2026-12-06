@@ -29,6 +29,55 @@ LEVELS = {
     4: ("İleri", "Doğrulanmış; ayrıca bilinen yanlılıklar (ör. hayatta kalma) giderilmiş."),
 }
 
+# 4. seviye ("İleri") için alan bazında ölçülebilir ölçütler. durum: "tamam", "eksik", "engelli"
+# (dış veri/izin gerekir) veya "zaman" (yalnız zamanla sağlanır). Seviye 4 yalnız tüm ölçütler
+# "tamam" olunca verilir; "engelli" kalan ölçüt varsa nedeni sınırlamalarda yazılır.
+LEVEL4_CRITERIA = {
+    "veri": [
+        ("Fiyat ve net kâr bağımsız kaynakla karşılaştırıldı", "tamam"),
+        ("Bilanço özdeşlikleri her çalıştırmada sınanıyor", "tamam"),
+        ("Düzeltilmemiş kurumsal işlem sıçramaları otomatik yakalanıp düzeltiliyor", "eksik"),
+        ("İkinci kaynakla düzenli (haftalık) örneklem karşılaştırması", "eksik"),
+    ],
+    "temel": [
+        ("Mali tablo geleceğe bakması giderildi (TMS 29 yıllık satırları)", "tamam"),
+        ("Son 12 ay tahmininin hata payı gerçek değeri bilinen yıllarda ölçüldü", "eksik"),
+        ("Bankalarda özkaynak kârlılığına göre düzeltilmiş PD/DD", "eksik"),
+    ],
+    "teknik": [
+        ("Sinyal, aynı hisse ve yılda rastgele girişten anlamlı iyi (Holm düzeltmeli p < 0,05)", "eksik"),
+        ("Önceden kaydedilmiş ileriye dönük testte backtest ile uyumlu", "zaman"),
+    ],
+    "backtest": [
+        ("Hayatta kalma yanlılığı: zamanında evren", "tamam"),
+        ("Borsadan silinmiş şirketler evrende", "eksik"),
+        ("Likidite sınırı ve hacme bağlı kayma maliyeti", "eksik"),
+        ("Temettü stopajı", "eksik"),
+        ("Bağımsız denetimden geçti", "tamam"),
+    ],
+    "saglamlik": [
+        ("Rastgele giriş, bootstrap, duyarlılık, maliyet, yürüyen pencere, dönem", "tamam"),
+        ("Denenen tüm varyantlar için aşırı uyum olasılığı (PBO) ve düzeltilmiş Sharpe", "eksik"),
+    ],
+    "takip": [
+        ("Karar kuralları önceden yazılı (işlem sayısı, kâr faktörü, endeks ve nakit karşılaştırması)", "tamam"),
+        ("Kayıtların zamanı değiştirilemez biçimde tutuluyor (otomatik-rapor dalının git geçmişi)", "tamam"),
+        ("En az bir portföyde 30 zamanında kaydedilmiş kapanan işlem", "zaman"),
+    ],
+    "kullanim": [
+        ("Günlük çalışma tamamen otomatik", "tamam"),
+        ("Rapor başında sağlık satırı (son veri, uyarı sayısı, faiz tablosu güncel mi)", "eksik"),
+        ("Kâğıt portföyleri grafikle gösteren pano", "eksik"),
+        ("PPK toplantısından sonra faiz tablosu eksikse uyarı", "eksik"),
+    ],
+}
+
+
+def criteria_table() -> pd.DataFrame:
+    return pd.DataFrame([{"Alan": AREAS[a], "Ölçüt": c, "Durum": d}
+                         for a, cs in LEVEL4_CRITERIA.items() for c, d in cs])
+
+
 RELEASES = [
     {
         "version": "0.1.0", "date": "2026-12-05", "title": "İlk çalışan sürüm",
@@ -291,6 +340,16 @@ RELEASES = [
             "veri": (3, "Fiyat ve net kâr bağımsız kaynaklarla doğrulandı; bilanço özdeşlikleri her çalıştırmada sınanıyor."),
         },
     },
+    {
+        "version": "0.11.0", "date": "2026-12-06", "title": "4. seviye ölçütleri",
+        "added": [
+            "Her yetenek alanı için ölçülebilir 4. seviye ölçütleri ve durumları (CHANGELOG.md'de tablo).",
+            "Kâğıt takipte önceden kaydedilmiş ek karar kuralı: işlem ölçütleri sağlansa bile portföy aynı dönemde "
+            "nakdin gerisindeyse 'NAKDİ GEÇEMEDİ' denir, geçiş verilmez.",
+        ],
+        "fixed": [],
+        "levels": {},
+    },
 ]
 
 PLANNED = [
@@ -365,6 +424,13 @@ def to_markdown() -> str:
         "### Güncel durum",
         "",
         _md_table(current_levels(), index=False),
+        "",
+        "### 4. seviye ölçütleri",
+        "",
+        "Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: yalnız ileriye dönük "
+        "kanıt birikince sağlanır; *engelli*: dış veri veya izin gerekir.",
+        "",
+        _md_table(criteria_table(), index=False),
         "",
         "### Sürümlere göre gelişim",
         "",

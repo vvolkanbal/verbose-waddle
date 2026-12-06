@@ -501,3 +501,11 @@ def test_balance_identity_check():
     long = pd.DataFrame(rows, columns=["code", "period", "group", "item", "value"])
     bad = fundamental.identity_check(long)
     assert list(bad["kod"]) == ["B"]
+
+
+def test_paper_gate_requires_beating_cash():
+    from bist.paper import portfolio_gate
+    ev = {"status": "GEÇİŞ ÖLÇÜTLERİ SAĞLANDI", "text": ""}
+    assert portfolio_gate(ev, {"getiri_%": 10.0, "nakit_ayni_donem_%": 20.0})["status"] == "NAKDİ GEÇEMEDİ"
+    assert portfolio_gate(ev, {"getiri_%": 25.0, "nakit_ayni_donem_%": 20.0})["status"] == "GEÇİŞ ÖLÇÜTLERİ SAĞLANDI"
+    assert portfolio_gate({"status": "YETERSİZ ÖRNEK"}, {"getiri_%": 1.0, "nakit_ayni_donem_%": 2.0})["status"] == "YETERSİZ ÖRNEK"

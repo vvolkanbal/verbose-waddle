@@ -26,6 +26,36 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 | İleriye dönük takip | 2 | İşlevsel | Beş kâğıt portföy yan yana; iki tanesi önceden kaydedilmiş ileriye dönük test adayı. | 0.8.0 |
 | Kullanım ve raporlama | 3 | Doğrulanmış | Günlük çalışma tamamen otomatik; Colab defterleri isteğe bağlı inceleme için. | 0.6.0 |
 
+### 4. seviye ölçütleri
+
+Bir alan ancak tüm ölçütleri *tamam* olunca 4. seviyeye çıkar. *zaman*: yalnız ileriye dönük kanıt birikince sağlanır; *engelli*: dış veri veya izin gerekir.
+
+| Alan | Ölçüt | Durum |
+|---|---|---|
+| Veri | Fiyat ve net kâr bağımsız kaynakla karşılaştırıldı | tamam |
+| Veri | Bilanço özdeşlikleri her çalıştırmada sınanıyor | tamam |
+| Veri | Düzeltilmemiş kurumsal işlem sıçramaları otomatik yakalanıp düzeltiliyor | eksik |
+| Veri | İkinci kaynakla düzenli (haftalık) örneklem karşılaştırması | eksik |
+| Temel analiz | Mali tablo geleceğe bakması giderildi (TMS 29 yıllık satırları) | tamam |
+| Temel analiz | Son 12 ay tahmininin hata payı gerçek değeri bilinen yıllarda ölçüldü | eksik |
+| Temel analiz | Bankalarda özkaynak kârlılığına göre düzeltilmiş PD/DD | eksik |
+| Teknik sinyal | Sinyal, aynı hisse ve yılda rastgele girişten anlamlı iyi (Holm düzeltmeli p < 0,05) | eksik |
+| Teknik sinyal | Önceden kaydedilmiş ileriye dönük testte backtest ile uyumlu | zaman |
+| Backtest | Hayatta kalma yanlılığı: zamanında evren | tamam |
+| Backtest | Borsadan silinmiş şirketler evrende | eksik |
+| Backtest | Likidite sınırı ve hacme bağlı kayma maliyeti | eksik |
+| Backtest | Temettü stopajı | eksik |
+| Backtest | Bağımsız denetimden geçti | tamam |
+| Sağlamlık testleri | Rastgele giriş, bootstrap, duyarlılık, maliyet, yürüyen pencere, dönem | tamam |
+| Sağlamlık testleri | Denenen tüm varyantlar için aşırı uyum olasılığı (PBO) ve düzeltilmiş Sharpe | eksik |
+| İleriye dönük takip | Karar kuralları önceden yazılı (işlem sayısı, kâr faktörü, endeks ve nakit karşılaştırması) | tamam |
+| İleriye dönük takip | Kayıtların zamanı değiştirilemez biçimde tutuluyor (otomatik-rapor dalının git geçmişi) | tamam |
+| İleriye dönük takip | En az bir portföyde 30 zamanında kaydedilmiş kapanan işlem | zaman |
+| Kullanım ve raporlama | Günlük çalışma tamamen otomatik | tamam |
+| Kullanım ve raporlama | Rapor başında sağlık satırı (son veri, uyarı sayısı, faiz tablosu güncel mi) | eksik |
+| Kullanım ve raporlama | Kâğıt portföyleri grafikle gösteren pano | eksik |
+| Kullanım ve raporlama | PPK toplantısından sonra faiz tablosu eksikse uyarı | eksik |
+
 ### Sürümlere göre gelişim
 
 | Sürüm | Veri | Temel analiz | Teknik sinyal | Backtest | Sağlamlık testleri | İleriye dönük takip | Kullanım ve raporlama |
@@ -42,8 +72,14 @@ Seviyeler geliştiricinin değerlendirmesidir. Ölçütler:
 | 0.9.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 | 0.10.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 | 0.10.1 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
+| 0.11.0 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |
 
 ## Sürümler
+
+### 0.11.0 — 4. seviye ölçütleri (2026-12-06)
+**Eklenenler**
+- Her yetenek alanı için ölçülebilir 4. seviye ölçütleri ve durumları (CHANGELOG.md'de tablo).
+- Kâğıt takipte önceden kaydedilmiş ek karar kuralı: işlem ölçütleri sağlansa bile portföy aynı dönemde nakdin gerisindeyse 'NAKDİ GEÇEMEDİ' denir, geçiş verilmez.
 
 ### 0.10.1 — Temel veri doğrulaması (2026-12-06)
 **Eklenenler**

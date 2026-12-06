@@ -145,6 +145,20 @@ def verdict(n: int, mean_r: float, rng: tuple, pf: float, excess: float, s: Sett
     return ("BACKTEST İLE UYUMLU", "Sonuçlar beklenen aralıkta. Geçiş ölçütleri sağlanana kadar takibe devam.")
 
 
+def portfolio_gate(evaluation: dict, summary: dict) -> dict:
+    """Önceden kaydedilmiş ek karar kuralı (0.11.0): işlem ölçütleri sağlansa bile portföy aynı
+    dönemde nakdin (para piyasası) gerisindeyse geçiş verilmez. Backtest'te stratejilerin asıl
+    rakibinin endeks değil nakit olduğu görüldüğü için eklendi."""
+    if evaluation.get("status") != "GEÇİŞ ÖLÇÜTLERİ SAĞLANDI":
+        return evaluation
+    got, cash = summary.get("getiri_%", np.nan), summary.get("nakit_ayni_donem_%", np.nan)
+    if np.isfinite(got) and np.isfinite(cash) and got < cash:
+        return {**evaluation, "status": "NAKDİ GEÇEMEDİ",
+                "text": f"İşlem ölçütleri sağlandı ama portföy getirisi (%{got:.1f}) aynı dönemde nakdin "
+                        f"(%{cash:.1f}) gerisinde. Hisse riski almanın karşılığı yok; takibe devam."}
+    return evaluation
+
+
 # ------------------------------------------------------------------ ana akış
 @dataclass
 class PaperResult:
@@ -297,7 +311,7 @@ def track(ctx, variant: str = "kirilim", start: str | None = None, capital: floa
     if s.regime_filter and len(ctx.regime) and not bool(ctx.regime.reindex([last]).fillna(False).iloc[0]):
         notes.append("Piyasa rejimi olumsuz (XU100 200 günlük ortalamanın altında): yeni sinyal üretilmez, "
                      "açık pozisyonlar kurallarına göre izlenmeye devam eder.")
-    evaluation = evaluate(ctx, trades, names, p_start, cheap, s)
+    evaluation = portfolio_gate(evaluate(ctx, trades, names, p_start, cheap, s), summary)
     return PaperResult(variant, spec["label"], p_start, p_cap, last, summary, pend_df, open_df, closed_df, skipped, evaluation, eq, log, notes)
 
 
