@@ -1,8 +1,8 @@
 # BIST 100 günlük rapor — 2026-12-11
 
-Oluşturulma: 2026-12-11 22:28 (TR) · Program sürümü 0.17.0 · Karar desteğidir, yatırım tavsiyesi değildir.
+Oluşturulma: 2026-12-12 21:00 (TR) · Program sürümü 0.17.0 · Karar desteğidir, yatırım tavsiyesi değildir.
 
-**Sağlık: DİKKAT** · son veri 2026-12-11 · veri uyarısı 1 (alınamayan hisse 1) · faiz tablosu 2026-10-22 (güncel), sonraki PPK 2027-01-21 · ikinci kaynak: 2026-12-07, 10/10 hisse uyumlu
+**Sağlık: TAMAM** · son veri 2026-12-11 · veri uyarısı 0 · faiz tablosu 2026-10-22 (güncel), sonraki PPK 2027-01-21 · ikinci kaynak: 2026-12-07, 10/10 hisse uyumlu
 
 **Piyasa rejimi:** **UYGUN DEĞİL** — XU100 200 günlük ortalamanın altında; yeni sinyal üretilmez
 
@@ -127,7 +127,7 @@ Portföy simülasyonu (2016+): yıllık 16.3% · XU100 28.3% · nakit 20.9% · e
 
 ## Veri uyarıları
 
-- Veri alınamayan hisseler: AVPGY
+Yok.
 
 ## Veri güncelliği
 
@@ -135,7 +135,7 @@ Portföy simülasyonu (2016+): yıllık 16.3% · XU100 28.3% · nakit 20.9% · e
 |---|---|---|
 | Fiyatlar | 2026-12-11 | güncel |
 | Mali tablolar | 2026/9 | her gün yeniden denenir; 1 hissede son dönem henüz yok |
-| Politika faizi | 2026-10-22 | TCMB'den teyit 2026-12-11 |
+| Politika faizi | 2026-10-22 | TCMB'den teyit 2026-12-12 |
 | Holding payları | 2026-12-07 | 10 pay doğrulandı; dolaylı, otomatik doğrulanamayan: AKCNS, BRSAN |
 | İkinci kaynak (Yahoo) | 2026-12-07 | 10/10 hisse uyumlu |
 | Borsadan çıkanlar | - | 15 yerleşik + 0 otomatik saptanan |
