@@ -1,8 +1,8 @@
 # BIST 100 günlük rapor — 2026-12-15
 
-Oluşturulma: 2026-12-16 02:38 (TR) · Program sürümü 0.17.0 · Karar desteğidir, yatırım tavsiyesi değildir.
+Oluşturulma: 2026-12-16 17:33 (TR) · Program sürümü 0.17.0 · Karar desteğidir, yatırım tavsiyesi değildir.
 
-**Sağlık: TAMAM** · son veri 2026-12-15 · veri uyarısı 0 · faiz tablosu 2026-10-22 (güncel), sonraki PPK 2027-01-21 · ikinci kaynak: 2026-12-16, 10/10 hisse uyumlu
+**Sağlık: DİKKAT** · son veri 2026-12-15 · veri uyarısı 1 (alınamayan hisse 1) · faiz tablosu 2026-10-22 (güncel), sonraki PPK 2027-01-21 · ikinci kaynak: 2026-12-16, 10/10 hisse uyumlu
 
 **Piyasa rejimi:** **UYGUN DEĞİL** — XU100 200 günlük ortalamanın altında; yeni sinyal üretilmez
 
@@ -127,7 +127,7 @@ Portföy simülasyonu (2016+): yıllık 16.3% · XU100 28.4% · nakit 20.9% · e
 
 ## Veri uyarıları
 
-Yok.
+- Veri alınamayan hisseler: CVKMD
 
 ## Veri güncelliği
 
