@@ -1,8 +1,8 @@
-# BIST 100 günlük rapor — 2026-12-18
+# BIST 100 günlük rapor — 2026-12-21
 
-Oluşturulma: 2026-12-19 12:39 (TR) · Program sürümü 0.17.0 · Karar desteğidir, yatırım tavsiyesi değildir.
+Oluşturulma: 2026-12-22 14:11 (TR) · Program sürümü 0.17.0 · Karar desteğidir, yatırım tavsiyesi değildir.
 
-**Sağlık: TAMAM** · son veri 2026-12-18 · veri uyarısı 0 · faiz tablosu 2026-10-22 (güncel), sonraki PPK 2027-01-21 · ikinci kaynak: 2026-12-16, 10/10 hisse uyumlu
+**Sağlık: TAMAM** · son veri 2026-12-21 · veri uyarısı 0 · faiz tablosu 2026-10-22 (güncel), sonraki PPK 2027-01-21 · ikinci kaynak: 2026-12-16, 10/10 hisse uyumlu
 
 **Piyasa rejimi:** **UYGUN DEĞİL** — XU100 200 günlük ortalamanın altında; yeni sinyal üretilmez
 
@@ -16,69 +16,69 @@ Yeni alım yok. Açık pozisyonlar aşağıdaki stop seviyeleriyle izlenir.
 
 | portföy | başlangıç | değer_TL | getiri_% | xu100_% | nakit_% | maks_düşüş_% | açık | yarın_al | sayılan_kapanan | ort_R | kâr_faktörü | durum |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Kırılım (4 ATR hedef) | 2026-12-04 | 101.180,12 | 1,18 | 0,80 | 1,18 | 0,00 | 0 | 0 | 0 |  |  | YETERSİZ ÖRNEK |
-| Kırılım (hedefsiz) | 2026-12-04 | 101.180,12 | 1,18 | 0,80 | 1,18 | 0,00 | 0 | 0 | 0 |  |  | YETERSİZ ÖRNEK |
-| Ucuz + rejim (hedefsiz, teknik sinyalsiz) | 2026-12-04 | 101.180,12 | 1,18 | 0,80 | 1,18 | 0,00 | 0 | 0 | 0 |  |  | YETERSİZ ÖRNEK |
-| Kırılım + kalite ≥ 70 (hedefsiz) | 2026-12-04 | 101.180,12 | 1,18 | 0,80 | 1,18 | 0,00 | 0 | 0 | 0 |  |  | YETERSİZ ÖRNEK |
-| Ucuz + hisse trendi (hedefsiz) | 2026-12-04 | 101.180,12 | 1,18 | 0,80 | 1,18 | 0,00 | 0 | 0 | 0 |  |  | YETERSİZ ÖRNEK |
+| Kırılım (4 ATR hedef) | 2026-12-04 | 101.434,80 | 1,43 | 1,61 | 1,43 | 0,00 | 0 | 0 | 0 |  |  | YETERSİZ ÖRNEK |
+| Kırılım (hedefsiz) | 2026-12-04 | 101.434,80 | 1,43 | 1,61 | 1,43 | 0,00 | 0 | 0 | 0 |  |  | YETERSİZ ÖRNEK |
+| Ucuz + rejim (hedefsiz, teknik sinyalsiz) | 2026-12-04 | 101.434,80 | 1,43 | 1,61 | 1,43 | 0,00 | 0 | 0 | 0 |  |  | YETERSİZ ÖRNEK |
+| Kırılım + kalite ≥ 70 (hedefsiz) | 2026-12-04 | 101.434,80 | 1,43 | 1,61 | 1,43 | 0,00 | 0 | 0 | 0 |  |  | YETERSİZ ÖRNEK |
+| Ucuz + hisse trendi (hedefsiz) | 2026-12-04 | 101.434,80 | 1,43 | 1,61 | 1,43 | 0,00 | 0 | 0 | 0 |  |  | YETERSİZ ÖRNEK |
 
 _sayılan_kapanan_: sinyal günü kaydedilmiş ve kapanmış işlem. Değerlendirme en az 20 işlemden sonra anlamlıdır.
 
 ### Kırılım (4 ATR hedef)
 
-Başlangıç 2026-12-04 · değer 101.180 TL (+1.2%) · XU100 +0.8% · nakit +1.2% · durum: **YETERSİZ ÖRNEK**
+Başlangıç 2026-12-04 · değer 101.435 TL (+1.4%) · XU100 +1.6% · nakit +1.4% · durum: **YETERSİZ ÖRNEK**
 
 ### Kırılım (hedefsiz)
 
-Başlangıç 2026-12-04 · değer 101.180 TL (+1.2%) · XU100 +0.8% · nakit +1.2% · durum: **YETERSİZ ÖRNEK**
+Başlangıç 2026-12-04 · değer 101.435 TL (+1.4%) · XU100 +1.6% · nakit +1.4% · durum: **YETERSİZ ÖRNEK**
 
 ### Ucuz + rejim (hedefsiz, teknik sinyalsiz)
 
-Başlangıç 2026-12-04 · değer 101.180 TL (+1.2%) · XU100 +0.8% · nakit +1.2% · durum: **YETERSİZ ÖRNEK**
+Başlangıç 2026-12-04 · değer 101.435 TL (+1.4%) · XU100 +1.6% · nakit +1.4% · durum: **YETERSİZ ÖRNEK**
 
 ### Kırılım + kalite ≥ 70 (hedefsiz)
 
-Başlangıç 2026-12-04 · değer 101.180 TL (+1.2%) · XU100 +0.8% · nakit +1.2% · durum: **YETERSİZ ÖRNEK**
+Başlangıç 2026-12-04 · değer 101.435 TL (+1.4%) · XU100 +1.6% · nakit +1.4% · durum: **YETERSİZ ÖRNEK**
 
 ### Ucuz + hisse trendi (hedefsiz)
 
-Başlangıç 2026-12-04 · değer 101.180 TL (+1.2%) · XU100 +0.8% · nakit +1.2% · durum: **YETERSİZ ÖRNEK**
+Başlangıç 2026-12-04 · değer 101.435 TL (+1.4%) · XU100 +1.6% · nakit +1.4% · durum: **YETERSİZ ÖRNEK**
 
 ## Teknik al sinyalleri (temel filtreyi geçenler)
 
 Rejim filtresi nedeniyle sinyal yok.
 
-## Ucuzluk sıralaması (ilk 20; ucuz kabul edilen 40/100)
+## Ucuzluk sıralaması (ilk 20; ucuz kabul edilen 41/100)
 
 | Kod | Şirket | Model grubu | Ucuzluk skoru | Kalite skoru | Ucuz mu | F/K | PD/DD | FD/FAVÖK | Temettü verimi % | PEG (USD) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| SNGYO | Sinpas GYO | holding_gyo | 97,45 | 71,43 | EVET | 5,09 | 0,14 | 4,52 | 0,00 |  |
-| TSKB | TSKB | finans | 96,74 | 50,00 | EVET | 2,17 | 0,46 |  | 6,21 |  |
-| ODAS | Odaş Elektrik Üretim | sanayi | 95,83 | 14,29 |  |  | 0,29 | 1,97 | 0,00 |  |
-| ALBRK | Albaraka Türk | finans | 94,09 | 50,00 | EVET | 2,15 | 0,49 |  | 3,95 |  |
-| SOKM | Şok Marketler | sanayi | 91,13 | 57,14 |  |  | 0,49 | 2,61 | 0,00 |  |
-| KRDMD | Kardemir (D) | sanayi | 89,67 | 71,43 | EVET | 4,70 | 0,35 | 4,07 | 0,00 |  |
-| ISMEN | İş Yatırım | sanayi | 89,47 | 42,86 |  | 5,78 | 0,97 | 0,63 | 12,54 |  |
+| TSKB | TSKB | finans | 99,95 | 50,00 | EVET | 2,13 | 0,45 |  | 6,33 |  |
+| SNGYO | Sinpas GYO | holding_gyo | 97,39 | 71,43 | EVET | 5,17 | 0,14 | 4,56 | 0,00 |  |
+| ODAS | Odaş Elektrik Üretim | sanayi | 96,46 | 14,29 |  |  | 0,28 | 1,92 | 0,00 |  |
+| SOKM | Şok Marketler | sanayi | 91,88 | 57,14 |  |  | 0,49 | 2,58 | 0,00 |  |
+| ALBRK | Albaraka Türk | finans | 89,82 | 50,00 | EVET | 2,24 | 0,51 |  | 3,79 |  |
+| KRDMD | Kardemir (D) | sanayi | 89,45 | 71,43 | EVET | 4,74 | 0,35 | 4,10 | 0,00 |  |
+| ISMEN | İş Yatırım | sanayi | 89,04 | 42,86 |  | 5,82 | 0,97 | 0,65 | 12,45 |  |
 | BINHO | 1000 Yatırımlar | holding_gyo | 88,24 | 16,67 |  |  | 0,26 |  | 0,00 |  |
-| ULKER | Ülker Bisküvi | sanayi | 87,80 | 42,86 |  | 5,95 | 0,40 | 4,48 | 9,97 |  |
-| TTKOM | Türk Telekom | sanayi | 87,27 | 42,86 |  | 4,32 | 0,51 | 2,10 | 0,00 |  |
-| DOAS | Doğuş Otomotiv | sanayi | 86,94 | 42,86 |  | 8,12 | 0,29 | 5,21 | 27,76 |  |
-| AEFES | Anadolu Efes | sanayi | 86,85 | 71,43 | EVET | 6,04 | 0,62 | 2,61 | 2,24 |  |
-| SAHOL | Sabancı Holding | holding_gyo | 83,88 | 85,71 | EVET | 6,01 | 0,35 | 3,46 | 1,90 |  |
-| OBAMS | Oba Makarnacılık | sanayi | 82,39 | 57,14 |  |  | 0,66 | 5,38 | 1,18 |  |
+| AEFES | Anadolu Efes | sanayi | 87,48 | 71,43 | EVET | 5,99 | 0,61 | 2,60 | 2,26 |  |
+| TTKOM | Türk Telekom | sanayi | 87,38 | 42,86 |  | 4,29 | 0,51 | 2,09 | 0,00 |  |
+| ULKER | Ülker Bisküvi | sanayi | 87,10 | 42,86 |  | 5,93 | 0,40 | 4,47 | 10,00 |  |
+| DOAS | Doğuş Otomotiv | sanayi | 86,94 | 42,86 |  | 8,05 | 0,29 | 5,19 | 28,00 |  |
+| OBAMS | Oba Makarnacılık | sanayi | 82,36 | 57,14 |  |  | 0,66 | 5,41 | 1,17 |  |
 | PAHOL | Pasifik Holding | holding_gyo | 82,35 | 42,86 |  |  | 0,27 |  | 0,00 |  |
-| VAKBN | Vakıfbank | finans | 81,95 | 50,00 | EVET | 3,83 | 0,69 |  | 0,00 |  |
-| ALARK | Alarko Holding | holding_gyo | 81,56 | 100,00 | EVET | 4,82 | 0,45 | 9,79 | 0,00 |  |
-| TCELL | Turkcell | sanayi | 81,53 | 42,86 |  | 7,92 | 0,54 | 2,20 | 6,94 |  |
-| MGROS | Migros | sanayi | 81,52 | 57,14 | EVET | 12,67 | 0,74 | 2,61 | 2,65 |  |
-| AYGAZ | Aygaz | sanayi | 80,68 | 57,14 | EVET | 3,35 | 0,57 | 9,42 | 5,24 | 0,02 |
+| VAKBN | Vakıfbank | finans | 81,79 | 50,00 | EVET | 3,90 | 0,71 |  | 0,00 |  |
+| ALARK | Alarko Holding | holding_gyo | 81,51 | 100,00 | EVET | 4,82 | 0,45 | 9,80 | 0,00 |  |
+| SAHOL | Sabancı Holding | holding_gyo | 81,28 | 85,71 | EVET | 6,12 | 0,36 | 3,49 | 1,87 |  |
+| TCELL | Turkcell | sanayi | 81,26 | 42,86 |  | 7,98 | 0,55 | 2,21 | 6,89 |  |
+| MGROS | Migros | sanayi | 80,96 | 57,14 | EVET | 12,70 | 0,74 | 2,61 | 2,64 |  |
+| CANTE | Çan2 Termik A.S | sanayi | 80,82 | 42,86 |  |  | 0,24 | 8,10 | 0,00 |  |
 
 ### Holding iskontosu (yalnız borsadaki iştirakler)
 
 | Kod | Şirket | Holding iskontosu % | İskonto 3 yıllık yüzdelik |
 |---|---|---|---|
-| SAHOL | Sabancı Holding | 38,58 | 0,98 |
-| KCHOL | Koç Holding | 23,69 | 1,00 |
+| SAHOL | Sabancı Holding | 38,40 | 0,98 |
+| KCHOL | Koç Holding | 24,47 | 1,00 |
 
 _Yüzdelik 1'e yakınsa iskonto son 3 yılın en genişlerinden (görece ucuz). Pay oranları ve kaynakları Excel raporundaki 'Holding iskontosu' sayfasında._
 
@@ -86,14 +86,14 @@ _Yüzdelik 1'e yakınsa iskonto son 3 yılın en genişlerinden (görece ucuz). 
 
 | Kod | Şirket | PD/DD | ÖzK kârlılığı | Banka PD/DD sapması (ROE'ye göre) % |
 |---|---|---|---|---|
-| TSKB | TSKB | 0,46 | 0,21 | -37,13 |
-| ALBRK | Albaraka Türk | 0,49 | 0,23 | -31,94 |
-| ISCTR | İş Bankası (C) | 0,61 | 0,12 | -21,01 |
-| VAKBN | Vakıfbank | 0,69 | 0,18 | -5,86 |
-| YKBNK | Yapı Kredi Bankası | 0,88 | 0,18 | 19,75 |
-| AKBNK | Akbank | 0,90 | 0,18 | 21,69 |
-| HALKB | Halkbank | 1,03 | 0,14 | 35,90 |
-| GARAN | Garanti Bankası | 1,13 | 0,24 | 58,69 |
+| TSKB | TSKB | 0,45 | 0,21 | -39,35 |
+| ALBRK | Albaraka Türk | 0,51 | 0,23 | -29,97 |
+| ISCTR | İş Bankası (C) | 0,62 | 0,12 | -21,26 |
+| VAKBN | Vakıfbank | 0,71 | 0,18 | -6,21 |
+| YKBNK | Yapı Kredi Bankası | 0,90 | 0,18 | 19,80 |
+| AKBNK | Akbank | 0,93 | 0,18 | 22,90 |
+| HALKB | Halkbank | 1,06 | 0,14 | 36,88 |
+| GARAN | Garanti Bankası | 1,14 | 0,24 | 58,17 |
 
 _Negatif = kârlılığına göre beklenenden ucuz (o günkü banka kesitinde PD/DD–ROE doğrusundan sapma). Yalnız bilgi amaçlı; ucuzluk skoruna girmez. 2016–2026 sınamasında 6 aylık getiriyle ilişkisi ham PD/DD'den güçlü ama istatistiksel olarak anlamlı değil._
 
@@ -116,7 +116,7 @@ _Negatif = kârlılığına göre beklenenden ucuz (o günkü banka kesitinde PD
 
 ![Backtest portföyü](grafikler/backtest.png)
 
-Portföy simülasyonu (2016+): yıllık 16.3% · XU100 28.5% · nakit 20.9% · en büyük düşüş -20.5%
+Portföy simülasyonu (2016+): yıllık 16.3% · XU100 28.6% · nakit 20.9% · en büyük düşüş -20.5%
 
 ## Veri uyarıları
 
@@ -126,9 +126,9 @@ Yok.
 
 | Veri | Son | Durum |
 |---|---|---|
-| Fiyatlar | 2026-12-18 | güncel |
+| Fiyatlar | 2026-12-21 | güncel |
 | Mali tablolar | 2026/9 | her gün yeniden denenir; 1 hissede son dönem henüz yok |
-| Politika faizi | 2026-10-22 | TCMB'den teyit 2026-12-19 |
+| Politika faizi | 2026-10-22 | TCMB'den teyit 2026-12-22 |
 | Holding payları | 2026-12-16 | 10 pay doğrulandı; dolaylı, otomatik doğrulanamayan: AKCNS, BRSAN |
 | İkinci kaynak (Yahoo) | 2026-12-16 | 10/10 hisse uyumlu |
 | Borsadan çıkanlar | - | 15 yerleşik + 0 otomatik saptanan |
